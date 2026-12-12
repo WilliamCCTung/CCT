@@ -1,0 +1,554 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2685.7">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; -webkit-text-stroke: #000000}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; -webkit-text-stroke: #000000; min-height: 14.0px}
+    span.s1 {font-kerning: none}
+  </style>
+</head>
+<body>
+<p class="p1"><span class="s1">&lt;!DOCTYPE html&gt;</span></p>
+<p class="p1"><span class="s1">&lt;html lang="zh-Hant-TW"&gt;</span></p>
+<p class="p1"><span class="s1">&lt;head&gt;</span></p>
+<p class="p1"><span class="s1">&lt;meta charset="UTF-8"&gt;</span></p>
+<p class="p1"><span class="s1">&lt;meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"&gt;</span></p>
+<p class="p1"><span class="s1">&lt;meta name="theme-color" content="#0b1020"&gt;</span></p>
+<p class="p1"><span class="s1">&lt;meta name="mobile-web-app-capable" content="yes"&gt;</span></p>
+<p class="p1"><span class="s1">&lt;meta name="apple-mobile-web-app-capable" content="yes"&gt;</span></p>
+<p class="p1"><span class="s1">&lt;meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"&gt;</span></p>
+<p class="p1"><span class="s1">&lt;meta name="apple-mobile-web-app-title" content="頻寬計算機"&gt;</span></p>
+<p class="p1"><span class="s1">&lt;title&gt;DP / HDMI 頻寬計算機&lt;/title&gt;</span></p>
+<p class="p1"><span class="s1">&lt;style&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>:root{</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>--bg:#0b1020; --card:#131a2e; --card2:#1a2340; --line:#2a3558;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>--text:#eaf0ff; --sub:#9aa8cf; --accent:#4cc9f0; --accent2:#7b61ff;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>--ok:#2ee59d; --warn:#ffcf40; --bad:#ff5d6c;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>html,body{margin:0;background:var(--bg);color:var(--text);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>line-height:1.5}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>body{background:radial-gradient(1200px 500px at 50% -100px,#1b2850 0%,var(--bg) 60%) no-repeat,var(--bg)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.wrap{max-width:480px;margin:0 auto;padding:16px 14px calc(170px + env(safe-area-inset-bottom))}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>h1{font-size:20px;margin:6px 2px 2px;letter-spacing:.5px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>h1 span{color:var(--accent)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.subtitle{color:var(--sub);font-size:13px;margin:0 2px 14px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>#installBtn{display:none;min-height:36px;font-size:12px;padding:4px 10px;margin-top:6px;white-space:nowrap}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.card h2{font-size:14px;margin:0 0 10px;color:var(--accent);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.card h2 small{color:var(--sub);font-weight:400;font-size:12px;text-align:right}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.grid{display:grid;gap:8px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.g3{grid-template-columns:repeat(3,1fr)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>button{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>border-radius:12px;min-height:46px;padding:6px 8px;cursor:pointer;transition:.15s;touch-action:manipulation}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>button:active{transform:scale(.96)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>button.on{background:linear-gradient(135deg,var(--accent2),#3a86ff);border-color:transparent;font-weight:700;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>box-shadow:0 4px 14px rgba(76,120,255,.35)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.preset b{display:block;font-size:14px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.preset i{display:block;font-style:normal;font-size:11px;color:var(--sub)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.preset.on i{color:#e3e9ff}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.row{display:flex;gap:8px;align-items:center;margin-top:10px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.row .x{color:var(--sub);padding-top:18px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>input[type=number]{width:100%;min-height:46px;font-size:16px;color:var(--text);background:#0e1427;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>border:1px solid var(--line);border-radius:12px;padding:0 12px;text-align:center;outline:none}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>input[type=number]:focus{border-color:var(--accent)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>label.lb{font-size:12px;color:var(--sub);display:block;margin-bottom:4px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.chips{display:flex;flex-wrap:wrap;gap:8px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.chip{border-radius:999px;min-width:62px;flex:1 0 28%}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.stepper{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;margin-top:10px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.stepper button{font-size:22px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>input[type=range]{width:100%;margin:12px 0 0;accent-color:var(--accent2);height:32px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#0e1427;border:1px solid var(--line);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>border-radius:12px;padding:3px;gap:3px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.seg button{border:none;background:transparent;border-radius:9px;min-height:44px;font-size:14px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.seg button.on{background:linear-gradient(135deg,var(--accent2),#3a86ff)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.hint{font-size:12px;color:var(--sub);margin:8px 2px 0}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>/* Timing */</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.tcell{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.tcell span{display:block;font-size:11px;color:var(--sub)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.tcell b{font-size:17px;font-variant-numeric:tabular-nums}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.tcell.wide{grid-column:1/-1;background:linear-gradient(135deg,#1c2a55,#1a2340)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.tcell.wide b{color:var(--accent);font-size:20px}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>/* 結果 */</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.grp{font-size:12px;color:var(--sub);margin:4px 2px 0;letter-spacing:1px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.res{display:flex;flex-direction:column;gap:10px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.item{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.item .top{display:flex;align-items:center;gap:10px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.lamp{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 10px currentColor}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.lamp.ok{background:var(--ok)} .lamp.warn{background:var(--warn)} .lamp.bad{background:var(--bad)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.item .name{font-weight:700;font-size:14px;flex:1}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.item .tag{font-size:12px;font-weight:700}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.bar{height:6px;background:#0e1427;border-radius:99px;margin:8px 0 4px;overflow:hidden}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.bar&gt;div{height:100%;border-radius:99px;transition:width .25s}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.bar .ok{background:var(--ok)} .bar .warn{background:var(--warn)} .bar .bad{background:var(--bad)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.item .meta{font-size:12px;color:var(--sub);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>/* 底部固定欄 */</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.dock{position:fixed;left:0;right:0;bottom:0;z-index:10;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>background:rgba(11,16,32,.93);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.dock-in{max-width:480px;margin:0 auto}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.dock-top{display:flex;align-items:center;justify-content:space-between;gap:10px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.big{font-size:28px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.big small{font-size:14px;color:var(--sub);margin-left:4px;font-weight:500}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.dock-sub{font-size:11px;color:var(--sub);text-align:right;flex:1}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>#shareBtn{min-width:46px;font-size:18px;padding:0}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.dots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px 4px;margin-top:8px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.dot{text-align:center;font-size:10px;color:var(--sub);line-height:1.2}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.dot i{display:block;width:12px;height:12px;border-radius:50%;margin:0 auto 3px}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.dot i.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.dot i.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.dot i.bad{background:var(--bad);box-shadow:0 0 8px var(--bad)}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.legend{display:flex;gap:12px;font-size:12px;color:var(--sub);margin-top:10px;flex-wrap:wrap}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>.foot{font-size:11px;color:var(--sub);margin:14px 4px 0}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,20px);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>background:#22305f;color:#fff;border:1px solid var(--accent);padding:10px 16px;border-radius:999px;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90vw;text-align:center}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>#toast.show{opacity:1;transform:translate(-50%,0)}</span></p>
+<p class="p1"><span class="s1">&lt;/style&gt;</span></p>
+<p class="p1"><span class="s1">&lt;/head&gt;</span></p>
+<p class="p1"><span class="s1">&lt;body&gt;</span></p>
+<p class="p1"><span class="s1">&lt;div class="wrap"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;div class="head"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;h1&gt;DP / HDMI &lt;span&gt;頻寬計算機&lt;/span&gt;&lt;/h1&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;p class="subtitle"&gt;調整參數，即時判斷各介面版本是否足夠&lt;/p&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;button id="installBtn"&gt;⬇ 安裝&lt;/button&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/div&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;!-- 解析度 --&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;h2&gt;解析度 &lt;small id="resLabel"&gt;&lt;/small&gt;&lt;/h2&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="grid g3" id="presets"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="row"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div style="flex:1"&gt;&lt;label class="lb" for="w"&gt;寬 (px)&lt;/label&gt;&lt;input id="w" type="number" inputmode="numeric" min="320" max="16384"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;span class="x"&gt;×&lt;/span&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div style="flex:1"&gt;&lt;label class="lb" for="h"&gt;高 (px)&lt;/label&gt;&lt;input id="h" type="number" inputmode="numeric" min="240" max="8640"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;!-- 更新率 --&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;h2&gt;更新率 &lt;small&gt;Hz&lt;/small&gt;&lt;/h2&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="chips" id="hzChips"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="stepper"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;button id="hzMinus" aria-label="減少"&gt;−&lt;/button&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;input id="hz" type="number" inputmode="numeric" min="24" max="1000"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;button id="hzPlus" aria-label="增加"&gt;+&lt;/button&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;input id="hzRange" type="range" min="24" max="500" step="1"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;!-- 色深 --&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;h2&gt;色深 &lt;small&gt;Bits per channel&lt;/small&gt;&lt;/h2&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="seg" id="bpcSeg"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;!-- 色彩格式 --&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;h2&gt;色彩格式 &lt;small&gt;Chroma subsampling&lt;/small&gt;&lt;/h2&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="seg" id="chromaSeg"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;!-- Overhead --&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;h2&gt;Overhead &lt;small&gt;消隱區間&lt;/small&gt;&lt;/h2&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="seg" id="ohSeg"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;p class="hint" id="ohHint"&gt;&lt;/p&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;!-- DSC --&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;h2&gt;DSC 壓縮比 &lt;small&gt;Display Stream Compression&lt;/small&gt;&lt;/h2&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="seg" id="dscSeg"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;p class="hint" id="dscHint"&gt;&lt;/p&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;!-- Timing --&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;h2&gt;Timing 明細 &lt;small id="tMode"&gt;&lt;/small&gt;&lt;/h2&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="tgrid" id="timing"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;!-- 結果 --&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;h2&gt;支援度判定&lt;/h2&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="res" id="results"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="legend"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;span&gt;&lt;b class="ok"&gt;●&lt;/b&gt; 原生支援&lt;/span&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;span&gt;&lt;b class="warn"&gt;●&lt;/b&gt; 需開啟 DSC&lt;/span&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;span&gt;&lt;b class="bad"&gt;●&lt;/b&gt; 超過上限&lt;/span&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;p class="foot"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>※ 介面上限採「有效頻寬」（已扣除編碼開銷）。DSC 壓縮比可於上方切換。</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>實際相容性仍取決於顯示器、顯卡、線材與 EDID 實作。</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/p&gt;</span></p>
+<p class="p1"><span class="s1">&lt;/div&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1">&lt;!-- 底部固定欄 --&gt;</span></p>
+<p class="p1"><span class="s1">&lt;div class="dock"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;div class="dock-in"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="dock-top"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="big"&gt;&lt;span id="reqBig"&gt;0.00&lt;/span&gt;&lt;small&gt;Gbps&lt;/small&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="dock-sub"&gt;&lt;div id="dockMode"&gt;&lt;/div&gt;&lt;div id="dockRes"&gt;&lt;/div&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;button id="shareBtn" aria-label="分享連結"&gt;🔗&lt;/button&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div class="dots" id="dots"&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1">&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1">&lt;div id="toast"&gt;&lt;/div&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1">&lt;script&gt;</span></p>
+<p class="p1"><span class="s1">(() =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>'use strict';</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>// ===== 設定資料 =====</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const PRESETS = [</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{n:'1080p', w:1920, h:1080, s:'1920×1080'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{n:'2K 1440p', w:2560, h:1440, s:'2560×1440'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{n:'4K 2160p', w:3840, h:2160, s:'3840×2160'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{n:'5K', w:5120, h:2880, s:'5120×2880'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{n:'8K', w:7680, h:4320, s:'7680×4320'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{n:'帶魚屏', w:3440, h:1440, s:'3440×1440'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>];</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const HZ_LIST = [60,120,144,165,240,360];</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const BPC = [8,10,12];</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const CHROMA = [</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{k:'444', t:'RGB / 4:4:4', f:1},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{k:'422', t:'4:2:2', f:0.6667},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{k:'420', t:'4:2:0', f:0.5},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>];</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const OH = [</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{k:'none', t:'不計'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{k:'cvt',<span class="Apple-converted-space">  </span>t:'CVT-R2'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{k:'safe', t:'保守 +10%'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>];</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const OH_HINT = {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>none:'僅計算有效像素資料，不含消隱區間。',</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>cvt:'依 CVT-R2（Reduced Blanking v2）估算：水平消隱 80 像素、垂直消隱 ≥ 460 µs。',</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>safe:'水平總像素放大 10%，適合保守評估。'</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const DSC_OPTS = [</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{k:'3', <span class="Apple-converted-space">  </span>v:3, <span class="Apple-converted-space">  </span>t:'3:1'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{k:'2.4', v:2.4, t:'2.4:1'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>];</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const DSC_HINT = {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>'3':'3:1 為多數規格標示的最高壓縮比（約 8 bpp 目標）。',</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>'2.4':'2.4:1 較保守，畫質較佳，但可涵蓋的情境較少。'</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>// HDMI 2.1 FRL 有效頻寬 = 原始速率 × 16/18</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const LINKS = [</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'hdmi14', name:'HDMI 1.4',<span class="Apple-converted-space">        </span>short:'H1.4', max:8.16,<span class="Apple-converted-space">  </span>dsc:false},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'hdmi20', name:'HDMI 2.0',<span class="Apple-converted-space">        </span>short:'H2.0', max:14.4,<span class="Apple-converted-space">  </span>dsc:false},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'frl3', <span class="Apple-converted-space">  </span>name:'HDMI 2.1 (FRL3)', short:'FRL3', max:21.33, dsc:true},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'frl4', <span class="Apple-converted-space">  </span>name:'HDMI 2.1 (FRL4)', short:'FRL4', max:28.44, dsc:true},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'frl5', <span class="Apple-converted-space">  </span>name:'HDMI 2.1 (FRL5)', short:'FRL5', max:35.56, dsc:true},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'frl6', <span class="Apple-converted-space">  </span>name:'HDMI 2.1 (FRL6)', short:'FRL6', max:42.67, dsc:true},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{g:'DisplayPort', id:'dp12', name:'DisplayPort 1.2 (HBR2)', short:'DP1.2', max:17.28, dsc:false},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{g:'DisplayPort', id:'dp14', name:'DisplayPort 1.4 (HBR3)', short:'DP1.4', max:25.92, dsc:true},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{g:'DisplayPort', id:'u10',<span class="Apple-converted-space">  </span>name:'DisplayPort 2.1 (UHBR10)', <span class="Apple-converted-space">  </span>short:'U10', <span class="Apple-converted-space">  </span>max:38.69, dsc:true},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{g:'DisplayPort', id:'u135', name:'DisplayPort 2.1 (UHBR13.5)', short:'U13.5', max:52.22, dsc:true},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>{g:'DisplayPort', id:'u20',<span class="Apple-converted-space">  </span>name:'DisplayPort 2.1 (UHBR20)', <span class="Apple-converted-space">  </span>short:'U20', <span class="Apple-converted-space">  </span>max:77.37, dsc:true},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>];</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>// ===== 狀態 =====</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const S = {w:3840, h:2160, hz:60, bpc:8, chroma:'444', oh:'cvt', dsc:'3'};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const $ = id =&gt; document.getElementById(id);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const clamp = (v,a,b) =&gt; Math.min(b, Math.max(a, v));</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const dscRatio = () =&gt; DSC_OPTS.find(o =&gt; o.k === S.dsc).v;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>// ===== Timing / 計算 =====</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function timing(){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const {w,h,hz} = S;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (S.oh === 'none') return {ht:w, vt:h, hb:0, vb:0, mode:'無消隱'};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (S.oh === 'safe'){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const ht = Math.round(w * 1.10);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>return {ht, vt:h, hb:ht - w, vb:0, mode:'保守 +10%'};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const hb = 80, tBlank = 460e-6;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const lineT = (1 / hz - tBlank) / h;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>let vb;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (lineT &lt;= 0) vb = Math.ceil(h * 0.1);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>else vb = Math.min(h, Math.max(Math.ceil(tBlank / lineT), 1 + 8 + 6)); // VFP+VSync+最小VBP</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>return {ht:w + hb, vt:h + vb, hb, vb, mode:'CVT-R2'};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function compute(){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const cf = CHROMA.find(c =&gt; c.k === S.chroma).f;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const base = S.w * S.h * S.hz * (S.bpc * 3) * cf / 1e9; // Gbps</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const t = timing();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const of = (t.ht * t.vt) / (S.w * S.h);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>return {base, of, req: base * of, t};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function judge(link, req){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (req &lt;= link.max) return {st:'ok', tag:'原生支援', need:1};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const need = req / link.max;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (link.dsc &amp;&amp; need &lt;= dscRatio()) return {st:'warn', tag:'需開啟 DSC', need};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>return {st:'bad', tag:'超過上限', need};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>// ===== 建立控制項 =====</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function buildControls(){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('presets').innerHTML = PRESETS.map((p,i) =&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>`&lt;button class="preset" data-i="${i}"&gt;&lt;b&gt;${p.n}&lt;/b&gt;&lt;i&gt;${p.s}&lt;/i&gt;&lt;/button&gt;`).join('');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('hzChips').innerHTML = HZ_LIST.map(v =&gt; `&lt;button class="chip" data-hz="${v}"&gt;${v}&lt;/button&gt;`).join('');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('bpcSeg').innerHTML = BPC.map(v =&gt; `&lt;button data-bpc="${v}"&gt;${v}-bit&lt;/button&gt;`).join('');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('chromaSeg').innerHTML = CHROMA.map(c =&gt; `&lt;button data-ch="${c.k}"&gt;${c.t}&lt;/button&gt;`).join('');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('ohSeg').innerHTML = OH.map(o =&gt; `&lt;button data-oh="${o.k}"&gt;${o.t}&lt;/button&gt;`).join('');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('dscSeg').innerHTML = DSC_OPTS.map(o =&gt; `&lt;button data-dsc="${o.k}"&gt;${o.t}&lt;/button&gt;`).join('');</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>let html = '', last = '';</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>LINKS.forEach(l =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>if (l.g !== last){ html += `&lt;div class="grp"&gt;${l.g.toUpperCase()}&lt;/div&gt;`; last = l.g; }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>html += `</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="item" id="r_${l.id}"&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;div class="top"&gt;&lt;span class="lamp"&gt;&lt;/span&gt;&lt;span class="name"&gt;${l.name}&lt;/span&gt;&lt;span class="tag"&gt;&lt;/span&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;div class="bar"&gt;&lt;div&gt;&lt;/div&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;div class="meta"&gt;&lt;span class="m1"&gt;&lt;/span&gt;&lt;span class="m2"&gt;&lt;/span&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;/div&gt;`;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('results').innerHTML = html;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('dots').innerHTML = LINKS.map(l =&gt; `&lt;div class="dot" id="d_${l.id}"&gt;&lt;i&gt;&lt;/i&gt;${l.short}&lt;/div&gt;`).join('');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>// ===== 更新畫面 =====</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function render(){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (document.activeElement !== $('w'))<span class="Apple-converted-space">  </span>$('w').value<span class="Apple-converted-space">  </span>= S.w;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (document.activeElement !== $('h'))<span class="Apple-converted-space">  </span>$('h').value<span class="Apple-converted-space">  </span>= S.h;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (document.activeElement !== $('hz')) $('hz').value = S.hz;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('hzRange').value = clamp(S.hz, 24, 500);</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>document.querySelectorAll('.preset').forEach(b =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const p = PRESETS[b.dataset.i];</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>b.classList.toggle('on', p.w === S.w &amp;&amp; p.h === S.h);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-hz]').forEach(b =&gt; b.classList.toggle('on', +b.dataset.hz === S.hz));</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-bpc]').forEach(b =&gt; b.classList.toggle('on', +b.dataset.bpc === S.bpc));</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-ch]').forEach(b =&gt; b.classList.toggle('on', b.dataset.ch === S.chroma));</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-oh]').forEach(b =&gt; b.classList.toggle('on', b.dataset.oh === S.oh));</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-dsc]').forEach(b =&gt; b.classList.toggle('on', b.dataset.dsc === S.dsc));</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('ohHint').textContent = OH_HINT[S.oh];</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('dscHint').textContent = DSC_HINT[S.dsc];</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('resLabel').textContent = `${S.w}×${S.h} @ ${S.hz}Hz · ${(S.w * S.h / 1e6).toFixed(2)} MP`;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const {base, of, req, t} = compute();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('reqBig').textContent = req.toFixed(2);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('dockMode').textContent = `${S.bpc}-bit · ${CHROMA.find(c =&gt; c.k === S.chroma).t} · DSC ${DSC_OPTS.find(o =&gt; o.k === S.dsc).t}`;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('dockRes').textContent = `基礎 ${base.toFixed(2)} × ${of.toFixed(3)}`;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>// Timing 明細</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const pclk = t.ht * t.vt * S.hz / 1e6; // MHz</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const lineK = t.vt * S.hz / 1e3; <span class="Apple-converted-space">      </span>// kHz</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('tMode').textContent = t.mode;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('timing').innerHTML = `</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;Htotal (px)&lt;/span&gt;&lt;b&gt;${t.ht}&lt;/b&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;Vtotal (lines)&lt;/span&gt;&lt;b&gt;${t.vt}&lt;/b&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;H Blank (px)&lt;/span&gt;&lt;b&gt;${t.hb}&lt;/b&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;V Blank (lines)&lt;/span&gt;&lt;b&gt;${t.vb}&lt;/b&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;行頻 (kHz)&lt;/span&gt;&lt;b&gt;${lineK.toFixed(2)}&lt;/b&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;消隱係數&lt;/span&gt;&lt;b&gt;×${of.toFixed(4)}&lt;/b&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>&lt;div class="tcell wide"&gt;&lt;span&gt;Pixel Clock&lt;/span&gt;&lt;b&gt;${pclk.toFixed(2)} MHz&lt;/b&gt;&lt;/div&gt;`;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const ratio = dscRatio();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>LINKS.forEach(l =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const r = judge(l, req);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const el = $('r_' + l.id);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const pct = Math.min(100, req / l.max * 100);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>el.querySelector('.lamp').className = 'lamp ' + r.st;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const tag = el.querySelector('.tag');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>tag.className = 'tag ' + r.st; tag.textContent = r.tag;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const bar = el.querySelector('.bar &gt; div');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>bar.className = r.st; bar.style.width = pct.toFixed(1) + '%';</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>el.querySelector('.m1').textContent = `上限 ${l.max} Gbps · 使用率 ${(req / l.max * 100).toFixed(0)}%`;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>el.querySelector('.m2').textContent =</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>r.st === 'ok' <span class="Apple-converted-space">  </span>? `餘裕 ${(l.max - req).toFixed(2)} Gbps` :</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>r.st === 'warn' ? `需壓縮 ≥ ${r.need.toFixed(2)}:1，${DSC_OPTS.find(o =&gt; o.k === S.dsc).t} 後約 ${(req / ratio).toFixed(2)} Gbps` :</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>(l.dsc ? `${DSC_OPTS.find(o =&gt; o.k === S.dsc).t} DSC 後仍需 ${(req / ratio).toFixed(2)} Gbps` :</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">                 </span>`不支援 DSC，缺口 ${(req - l.max).toFixed(2)} Gbps`);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>$('d_' + l.id).querySelector('i').className = r.st;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>scheduleURLSync();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>// ===== 分享連結 / URL 同步 =====</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function buildURL(){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const u = new URL(location.href);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>u.hash = '';</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>u.search = new URLSearchParams({</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>w:S.w, h:S.h, hz:S.hz, bpc:S.bpc, ch:S.chroma, oh:S.oh, dsc:S.dsc</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}).toString();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>return u.toString();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>let urlTimer = null;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function scheduleURLSync(){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>clearTimeout(urlTimer);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>urlTimer = setTimeout(() =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>try { history.replaceState(null, '', buildURL()); } catch(e) { /* file:// 或頻率限制時略過 */ }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}, 300);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function loadFromURL(){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const q = new URLSearchParams(location.search);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const num = (k, min, max) =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const v = parseInt(q.get(k), 10);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>return isNaN(v) ? null : clamp(v, min, max);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const w = num('w', 320, 16384), h = num('h', 240, 8640), hz = num('hz', 24, 1000);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (w !== null) S.w = w;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (h !== null) S.h = h;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (hz !== null) S.hz = hz;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const bpc = num('bpc', 8, 12);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (bpc !== null &amp;&amp; BPC.includes(bpc)) S.bpc = bpc;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (CHROMA.some(c =&gt; c.k === q.get('ch'))) S.chroma = q.get('ch');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (OH.some(o =&gt; o.k === q.get('oh'))) S.oh = q.get('oh');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (DSC_OPTS.some(o =&gt; o.k === q.get('dsc'))) S.dsc = q.get('dsc');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>let toastTimer = null;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function toast(msg){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const t = $('toast'); t.textContent = msg; t.classList.add('show');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>clearTimeout(toastTimer);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>toastTimer = setTimeout(() =&gt; t.classList.remove('show'), 2200);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>async function share(){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const url = buildURL();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const {req} = compute();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const text = `${S.w}×${S.h}@${S.hz}Hz ${S.bpc}-bit 需 ${req.toFixed(2)} Gbps`;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (navigator.share){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>try { await navigator.share({title:'DP / HDMI 頻寬計算機', text, url}); return; }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>catch(e){ if (e &amp;&amp; e.name === 'AbortError') return; }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>try {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>await navigator.clipboard.writeText(url);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>toast('✅ 連結已複製');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>} catch(e){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>window.prompt('請手動複製連結：', url);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>// ===== PWA =====</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function makeIcon(size){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const c = document.createElement('canvas'); c.width = c.height = size;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const g = c.getContext('2d');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const grad = g.createLinearGradient(0, 0, size, size);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>grad.addColorStop(0, '#7b61ff'); grad.addColorStop(1, '#3a86ff');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>g.fillStyle = '#0b1020'; g.fillRect(0, 0, size, size);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>g.fillStyle = grad;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const r = size * 0.18, m = size * 0.1, s = size - m * 2;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>g.beginPath();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>g.moveTo(m + r, m); g.arcTo(m + s, m, m + s, m + s, r); g.arcTo(m + s, m + s, m, m + s, r);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>g.arcTo(m, m + s, m, m, r); g.arcTo(m, m, m + s, m, r); g.closePath(); g.fill();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>g.font = `800 ${size * 0.3}px sans-serif`;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>g.fillText('DP', size / 2, size * 0.42);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>g.font = `700 ${size * 0.17}px sans-serif`;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>g.fillText('Gbps', size / 2, size * 0.68);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>return c.toDataURL('image/png');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>let deferredPrompt = null;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function setupPWA(){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const isHttp = /^https?:$/.test(location.protocol);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const icon192 = makeIcon(192), icon512 = makeIcon(512);</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const at = document.createElement('link');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>at.rel = 'apple-touch-icon'; at.href = icon192; document.head.appendChild(at);</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if (!isHttp) return; // file:// 無法使用 manifest / Service Worker</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const base = location.origin + location.pathname;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const manifest = {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>name:'DP / HDMI 頻寬計算機', short_name:'頻寬計算機', lang:'zh-Hant-TW',</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>start_url: base, scope: base.replace(/[^/]*$/, ''),</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>display:'standalone', orientation:'portrait',</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>background_color:'#0b1020', theme_color:'#0b1020',</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>icons:[</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>{src:icon192, sizes:'192x192', type:'image/png', purpose:'any'},</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>{src:icon512, sizes:'512x512', type:'image/png', purpose:'any'}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>]</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const blob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const ml = document.createElement('link');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>ml.rel = 'manifest'; ml.href = URL.createObjectURL(blob); document.head.appendChild(ml);</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>// Service Worker 不允許 blob/inline，需另放同目錄的 sw.js；不存在時安靜略過</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if ('serviceWorker' in navigator){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>navigator.serviceWorker.register('./sw.js').catch(() =&gt; {});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>window.addEventListener('beforeinstallprompt', e =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>e.preventDefault(); deferredPrompt = e;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>$('installBtn').style.display = 'block';</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('installBtn').addEventListener('click', async () =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>if (!deferredPrompt) return;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>deferredPrompt.prompt();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>await deferredPrompt.userChoice;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>deferredPrompt = null; $('installBtn').style.display = 'none';</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>window.addEventListener('appinstalled', () =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>$('installBtn').style.display = 'none'; toast('✅ 已安裝到主畫面');</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>// ===== 事件 =====</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>function bind(){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('presets').addEventListener('click', e =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const b = e.target.closest('.preset'); if (!b) return;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const p = PRESETS[b.dataset.i]; S.w = p.w; S.h = p.h; render();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('hzChips').addEventListener('click', e =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-hz]'); if (!b) return; S.hz = +b.dataset.hz; render();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('bpcSeg').addEventListener('click', e =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-bpc]'); if (!b) return; S.bpc = +b.dataset.bpc; render();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('chromaSeg').addEventListener('click', e =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-ch]'); if (!b) return; S.chroma = b.dataset.ch; render();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('ohSeg').addEventListener('click', e =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-oh]'); if (!b) return; S.oh = b.dataset.oh; render();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('dscSeg').addEventListener('click', e =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-dsc]'); if (!b) return; S.dsc = b.dataset.dsc; render();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>});</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const numInput = (id, key, min, max) =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>$(id).addEventListener('input', e =&gt; {</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const v = parseInt(e.target.value, 10);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>if (!isNaN(v) &amp;&amp; v &gt;= min) { S[key] = clamp(v, min, max); render(); }</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">      </span>$(id).addEventListener('blur', () =&gt; { $(id).value = S[key]; });</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>};</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>numInput('w', 'w', 320, 16384);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>numInput('h', 'h', 240, 8640);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>numInput('hz', 'hz', 24, 1000);</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('hzMinus').addEventListener('click', () =&gt; { S.hz = clamp(S.hz - 1, 24, 1000); render(); });</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('hzPlus').addEventListener('click',<span class="Apple-converted-space">  </span>() =&gt; { S.hz = clamp(S.hz + 1, 24, 1000); render(); });</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('hzRange').addEventListener('input', e =&gt; { S.hz = +e.target.value; render(); });</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>$('shareBtn').addEventListener('click', share);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>loadFromURL();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>buildControls(); bind(); render();</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>setupPWA();</span></p>
+<p class="p1"><span class="s1">})();</span></p>
+<p class="p1"><span class="s1">&lt;/script&gt;</span></p>
+<p class="p1"><span class="s1">&lt;/body&gt;</span></p>
+<p class="p1"><span class="s1">&lt;/html&gt;</span></p>
+</body>
+</html>
