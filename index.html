@@ -234,7 +234,7 @@
   <p class="foot">
     ※ 介面上限採「有效頻寬」（已扣除編碼開銷）。MST 以 Time Slot 判定：8b/10b 可用 63 slots、128b/132b（UHBR）可用 64 slots；
     1 PBN = 6.75 Mbps（54/64 MB/s），串流 PBN 含 0.6% 餘裕並向上進位，每個 Port 的 Slot 數再向上進位。
-    Time Slot 加總須「小於」上限才算 Pass。MST 模式下 DSC 開啟時以各 Port 的 Target BPP 計算。
+    Time Slot 加總「小於等於」上限即為 Pass。MST 模式下 DSC 開啟時，依所選壓縮比與各 Port 的 Target BPP 取較保守者計算。
     實際相容性仍取決於顯示器、顯卡、Hub、線材與 EDID 實作。
   </p>
 </div>
@@ -395,8 +395,9 @@
       const clk = c.t.ht * c.t.vt * p.hz;                 // 像素時脈 (Hz)
       const bppRaw = S.bpc * 3 * chroma(p.ch).f;          // 未壓縮 bpp
       const dscOn = S.rxDsc && p.dsc && o.dsc;            // DSC 是否生效
-      // 只有 DSC 生效時才採用 Target BPP（且不超過未壓縮 bpp）
-      const bpp = dscOn ? Math.min(bppRaw, p.bpp) : bppRaw;
+      // 只有 DSC 生效時才使用 Target BPP 與壓縮比：取兩者較保守者，且不超過未壓縮 bpp
+      const ratioBpp = bppRaw / dscRatio();
+      const bpp = dscOn ? Math.min(bppRaw, Math.max(p.bpp, ratioBpp)) : bppRaw;
       const raw = clk * bppRaw / 1e9;                     // 未壓縮 Gbps
       const load = clk * bpp / 1e9;                       // 實際 Gbps
       const pbn = Math.ceil(clk / 1e3 * bpp * PBN_MARGIN / (PBN_MBPS * 1e3) - 1e-9);
@@ -410,6 +411,7 @@
       if (p.dsc && !S.rxDsc) note = 'RX DSC 已關閉，此 Port 的 DSC 不生效';
       else if (p.dsc && !o.dsc) note = `${o.t} 不支援 DSC，此 Port 的 DSC 不生效`;
       else if (dscOn && p.bpp > bppRaw) note = `Target BPP ${p.bpp} 高於原始 ${bppRaw.toFixed(1)} bpp，以原始 bpp 計算`;
+      else if (dscOn && ratioBpp > p.bpp) note = `壓縮比 ${dscText()} 最低僅能達 ${ratioBpp.toFixed(1)} bpp，高於 Target BPP ${p.bpp}，以 ${ratioBpp.toFixed(1)} bpp 計算`;
       return {i, p, o, c, st, raw, load, bpp, bppRaw, dscOn, pbn, slots, note};
     });
     const act = ports.filter(x => x.p.on);
@@ -417,10 +419,9 @@
     const slotSum = act.reduce((a, x) => a + x.slots, 0);
     const total = act.reduce((a, x) => a + x.load, 0);
     const avail = rx.slots;                               // MST Spec Time Slot 上限
-    const pass = slotSum < avail;                         // 嚴格小於才 Pass
+    const pass = slotSum <= avail;                        // 小於等於即 Pass
     let linkSt, linkTag;
     if (pass){ linkSt = 'ok'; linkTag = 'Time Slot 足夠'; }
-    else if (slotSum === avail){ linkSt = 'bad'; linkTag = 'Time Slot 已滿'; }
     else { linkSt = 'bad'; linkTag = 'Time Slot 超過上限'; }
     return {rx, rate, slotBw, pbnPerSlot, pbnLimit, ports, act, pbnSum, slotSum, total, pass, linkSt, linkTag, avail};
   }
@@ -519,8 +520,11 @@
     document.querySelectorAll('[data-dsc]').forEach(b => b.classList.toggle('on', b.dataset.dsc === S.dsc));
     $('ohHint').textContent = OH_HINT[S.oh];
     $('dscHint').textContent = DSC_HINT[S.dsc] +
-      (S.mode === 'mst' ? '（MST 模式：DSC 開啟時改以各 Port 的 Target BPP 計算，此壓縮比不生效）' : '');
-    $('dscCard').classList.toggle('dim', S.mode === 'mst');
+      (S.mode === 'mst'
+        ? (S.rxDsc ? '（MST：DSC 生效的 Port 會取此壓縮比與 Target BPP 中較保守者）'
+                   : '（目前 RX DSC 為關閉，壓縮比暫不生效）')
+        : '');
+    $('dscCard').classList.toggle('dim', S.mode === 'mst' && !S.rxDsc);
     $('bpcNote').textContent = S.mode === 'mst' ? '套用至所有 Port' : 'Bits per channel';
 
     if (S.mode === 'mst') renderMST(); else renderSST();
@@ -598,7 +602,7 @@
     $('rxLabel').textContent = `${rx.t} · ${m.rate.t} · DSC ${S.rxDsc ? '開' : '關'}`;
     $('rxHint').textContent =
       `${rx.enc} · 有效頻寬 ${m.rate.bw} Gbps · 可用 ${rx.slots} slots · 每 slot 約 ${m.pbnPerSlot.toFixed(1)} PBN` +
-      (S.rxDsc ? ' · DSC 開啟：各 Port 依 Target BPP 計算' : '');
+      (S.rxDsc ? ' · DSC 開啟：依壓縮比與 Target BPP 計算': '');
     $('mstLabel').textContent = `${S.np} Port${S.np > 1 ? 's' : ''}`;
 
     // 判定列表
@@ -648,7 +652,7 @@
         <div><span>參考：每 slot PBN</span><span>${m.pbnPerSlot.toFixed(1)} PBN</span></div>
         <div><span>參考：PBN 上限 / 加總</span><span>${m.pbnLimit.toFixed(0)} / ${m.pbnSum}</span></div>
       </div>
-      <div class="verdict"><span>判定（Time Slot 加總 &lt; 上限 為 Pass）</span>
+      <div class="verdict"><span>判定（Time Slot 加總 ≤ 上限 為 Pass）</span>
         <b class="${cls}">${m.pass ? 'Pass' : 'Fail'}</b></div>`;
 
     $('reqBig').textContent = m.total.toFixed(2);
@@ -678,7 +682,7 @@
       $('pn' + i).textContent =
         !S.rxDsc && p.dsc ? 'RX DSC 目前為關閉，此 Port 的 DSC 與 Target BPP 不生效。' :
         p.dsc && !o.dsc   ? `${o.t} 不支援 DSC，DSC 與 Target BPP 不生效。` :
-        p.dsc             ? `DSC 生效：以 Target BPP ${p.bpp} bit 計算。` :
+        p.dsc             ? `DSC 生效：壓縮比 ${dscText()}，Target BPP ${p.bpp} bit，取較保守者計算。` :
                             'DSC 關閉：以未壓縮頻寬計算（不使用 Target BPP）。';
     });
   }
