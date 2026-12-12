@@ -62,7 +62,7 @@
   .seg button.on{background:linear-gradient(135deg,var(--accent2),#3a86ff)}
   .hint{font-size:12px;color:var(--sub);margin:8px 2px 0}
   .pcard{border-left:3px solid var(--accent2)}
-  .dim{opacity:.4;pointer-events:none}
+  .faded{opacity:.5}              /* 僅變淡，仍可點選 */
   .poff .pbody{opacity:.45}
   .poff{border-left-color:var(--off)}
 
@@ -149,8 +149,8 @@
     <p class="hint" id="rxHint"></p>
   </section>
 
-  <!-- ===== DSC 壓縮比（在 RX 規格之後） ===== -->
-  <section class="card" id="dscCard">
+  <!-- ===== DSC 壓縮比（僅 SST；MST 改為各 Port 內選擇） ===== -->
+  <section class="card sst-only" id="dscCard">
     <h2>DSC 壓縮比 <small>Display Stream Compression</small></h2>
     <div class="seg" id="dscSeg"></div>
     <p class="hint" id="dscHint"></p>
@@ -234,7 +234,7 @@
   <p class="foot">
     ※ 介面上限採「有效頻寬」（已扣除編碼開銷）。MST 以 Time Slot 判定：8b/10b 可用 63 slots、128b/132b（UHBR）可用 64 slots；
     1 PBN = 6.75 Mbps（54/64 MB/s），串流 PBN 含 0.6% 餘裕並向上進位，每個 Port 的 Slot 數再向上進位。
-    Time Slot 加總「小於等於」上限即為 Pass。MST 模式下 DSC 開啟時，依所選壓縮比與各 Port 的 Target BPP 取較保守者計算。
+    Time Slot 加總「小於等於」上限即為 Pass。MST 模式下，各 Port 的 DSC 生效時，依該 Port 的壓縮比與 Target BPP 取較保守者計算。
     實際相容性仍取決於顯示器、顯卡、Hub、線材與 EDID 實作。
   </p>
 </div>
@@ -336,7 +336,8 @@
   const PBN_MARGIN = 1.006;  // 0.6% 餘裕
 
   // ===== 狀態 =====
-  const defPort = () => ({out:'dp14', res:'1920x1080', w:1920, h:1080, hz:60, ch:'444', dsc:false, on:true, bpp:8});
+  const defPort = () => ({out:'dp14', res:'1920x1080', w:1920, h:1080, hz:60, ch:'444',
+                          dsc:false, on:true, bpp:8, dr:'3'});
   const S = {
     mode:'sst',
     w:3840, h:2160, hz:60, bpc:8, chroma:'444', oh:'cvt', dsc:'3',
@@ -345,8 +346,9 @@
   };
   const $ = id => document.getElementById(id);
   const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
-  const dscRatio = () => DSC_OPTS.find(o => o.k === S.dsc).v;
-  const dscText  = () => DSC_OPTS.find(o => o.k === S.dsc).t;
+  const dscOpt   = k => DSC_OPTS.find(o => o.k === k) || DSC_OPTS[0];
+  const dscRatio = () => dscOpt(S.dsc).v;     // SST 用（全域）
+  const dscText  = () => dscOpt(S.dsc).t;
   const chroma = k => CHROMA.find(c => c.k === k);
   const resKey = (w,h) => { const k = w + 'x' + h; return PRES.some(p => p[0] === k) ? k : 'custom'; };
   const curRate = () => {
@@ -395,8 +397,9 @@
       const clk = c.t.ht * c.t.vt * p.hz;                 // 像素時脈 (Hz)
       const bppRaw = S.bpc * 3 * chroma(p.ch).f;          // 未壓縮 bpp
       const dscOn = S.rxDsc && p.dsc && o.dsc;            // DSC 是否生效
-      // 只有 DSC 生效時才使用 Target BPP 與壓縮比：取兩者較保守者，且不超過未壓縮 bpp
-      const ratioBpp = bppRaw / dscRatio();
+      const opt = dscOpt(p.dr);                           // 此 Port 的壓縮比
+      const ratioBpp = bppRaw / opt.v;                    // 壓縮比能達到的最低 bpp
+      // DSC 生效：取 Target BPP 與壓縮比結果中較保守者（較高），且不超過未壓縮 bpp
       const bpp = dscOn ? Math.min(bppRaw, Math.max(p.bpp, ratioBpp)) : bppRaw;
       const raw = clk * bppRaw / 1e9;                     // 未壓縮 Gbps
       const load = clk * bpp / 1e9;                       // 實際 Gbps
@@ -410,9 +413,9 @@
       let note = '';
       if (p.dsc && !S.rxDsc) note = 'RX DSC 已關閉，此 Port 的 DSC 不生效';
       else if (p.dsc && !o.dsc) note = `${o.t} 不支援 DSC，此 Port 的 DSC 不生效`;
-      else if (dscOn && p.bpp > bppRaw) note = `Target BPP ${p.bpp} 高於原始 ${bppRaw.toFixed(1)} bpp，以原始 bpp 計算`;
-      else if (dscOn && ratioBpp > p.bpp) note = `壓縮比 ${dscText()} 最低僅能達 ${ratioBpp.toFixed(1)} bpp，高於 Target BPP ${p.bpp}，以 ${ratioBpp.toFixed(1)} bpp 計算`;
-      return {i, p, o, c, st, raw, load, bpp, bppRaw, dscOn, pbn, slots, note};
+      else if (dscOn && p.bpp >= bppRaw && ratioBpp < bppRaw) note = `Target BPP ${p.bpp} 不低於原始 ${bppRaw.toFixed(1)} bpp，以原始 bpp 計算`;
+      else if (dscOn && ratioBpp > p.bpp) note = `壓縮比 ${opt.t} 最低僅能達 ${ratioBpp.toFixed(1)} bpp，高於 Target BPP ${p.bpp}，以 ${Math.min(bppRaw, ratioBpp).toFixed(1)} bpp 計算`;
+      return {i, p, o, c, st, raw, load, bpp, bppRaw, dscOn, opt, pbn, slots, note};
     });
     const act = ports.filter(x => x.p.on);
     const pbnSum = act.reduce((a, x) => a + x.pbn, 0);
@@ -420,9 +423,8 @@
     const total = act.reduce((a, x) => a + x.load, 0);
     const avail = rx.slots;                               // MST Spec Time Slot 上限
     const pass = slotSum <= avail;                        // 小於等於即 Pass
-    let linkSt, linkTag;
-    if (pass){ linkSt = 'ok'; linkTag = 'Time Slot 足夠'; }
-    else { linkSt = 'bad'; linkTag = 'Time Slot 超過上限'; }
+    const linkSt = pass ? 'ok' : 'bad';
+    const linkTag = pass ? 'Time Slot 足夠' : 'Time Slot 超過上限';
     return {rx, rate, slotBw, pbnPerSlot, pbnLimit, ports, act, pbnSum, slotSum, total, pass, linkSt, linkTag, avail};
   }
 
@@ -479,8 +481,11 @@
             <button data-pf="dsc" data-v="0">DSC 關閉</button>
             <button data-pf="dsc" data-v="1">DSC 開啟</button>
           </div>
-          <div id="pbppw${i}">
-            <label class="lb">Target BPP（僅 DSC 開啟時生效）</label>
+          <div id="pdsw${i}">
+            <label class="lb">DSC 壓縮比（僅 DSC 生效時使用）</label>
+            <div class="seg">${DSC_OPTS.map(o =>
+              `<button data-pf="dr" data-v="${o.k}">${o.t}</button>`).join('')}</div>
+            <label class="lb">Target BPP（僅 DSC 生效時使用）</label>
             <div class="seg">${TBPP.map(v =>
               `<button data-pf="bpp" data-v="${v}">${v} bit</button>`).join('')}</div>
           </div>
@@ -519,12 +524,7 @@
     document.querySelectorAll('[data-oh]').forEach(b => b.classList.toggle('on', b.dataset.oh === S.oh));
     document.querySelectorAll('[data-dsc]').forEach(b => b.classList.toggle('on', b.dataset.dsc === S.dsc));
     $('ohHint').textContent = OH_HINT[S.oh];
-    $('dscHint').textContent = DSC_HINT[S.dsc] +
-      (S.mode === 'mst'
-        ? (S.rxDsc ? '（MST：DSC 生效的 Port 會取此壓縮比與 Target BPP 中較保守者）'
-                   : '（目前 RX DSC 為關閉，壓縮比暫不生效）')
-        : '');
-    $('dscCard').classList.toggle('dim', S.mode === 'mst' && !S.rxDsc);
+    $('dscHint').textContent = DSC_HINT[S.dsc];
     $('bpcNote').textContent = S.mode === 'mst' ? '套用至所有 Port' : 'Bits per channel';
 
     if (S.mode === 'mst') renderMST(); else renderSST();
@@ -602,7 +602,7 @@
     $('rxLabel').textContent = `${rx.t} · ${m.rate.t} · DSC ${S.rxDsc ? '開' : '關'}`;
     $('rxHint').textContent =
       `${rx.enc} · 有效頻寬 ${m.rate.bw} Gbps · 可用 ${rx.slots} slots · 每 slot 約 ${m.pbnPerSlot.toFixed(1)} PBN` +
-      (S.rxDsc ? ' · DSC 開啟：依壓縮比與 Target BPP 計算': '');
+      (S.rxDsc ? ' · DSC 開啟：各 Port 依自己的壓縮比與 Target BPP 計算' : '');
     $('mstLabel').textContent = `${S.np} Port${S.np > 1 ? 's' : ''}`;
 
     // 判定列表
@@ -620,7 +620,7 @@
       </div>`;
     m.ports.forEach(x => {
       const pct = x.p.on ? Math.min(100, x.load / x.o.cap * 100) : 0;
-      const bppTxt = x.dscOn ? `DSC ${x.bpp.toFixed(1)} bpp` : `${x.bppRaw.toFixed(1)} bpp`;
+      const bppTxt = x.dscOn ? `DSC ${x.opt.t} · ${x.bpp.toFixed(1)} bpp` : `${x.bppRaw.toFixed(1)} bpp`;
       html += `
       <div class="item" ${x.p.on ? '' : 'style="opacity:.55"'}>
         <div class="top"><span class="lamp ${x.st}"></span>
@@ -666,7 +666,7 @@
       const card = $('pc' + i);
       card.style.display = i < S.np ? '' : 'none';
       card.classList.toggle('poff', !p.on);
-      const val = {out:p.out, hz:p.hz, ch:p.ch, on:p.on ? '1' : '0', dsc:p.dsc ? '1' : '0', bpp:p.bpp};
+      const val = {out:p.out, hz:p.hz, ch:p.ch, on:p.on ? '1' : '0', dsc:p.dsc ? '1' : '0', bpp:p.bpp, dr:p.dr};
       card.querySelectorAll('button[data-pf]').forEach(b => {
         b.classList.toggle('on', String(val[b.dataset.pf]) === b.dataset.v);
       });
@@ -678,12 +678,12 @@
       $('pl' + i).textContent = `${p.on ? '' : '【關閉】'}${p.w}×${p.h} @ ${p.hz}Hz`;
       const o = OUTS.find(x => x.k === p.out);
       const effective = S.rxDsc && p.dsc && o.dsc;
-      $('pbppw' + i).classList.toggle('dim', !effective);
+      $('pdsw' + i).classList.toggle('faded', !effective);   // 只變淡，不阻擋點選
       $('pn' + i).textContent =
-        !S.rxDsc && p.dsc ? 'RX DSC 目前為關閉，此 Port 的 DSC 與 Target BPP 不生效。' :
-        p.dsc && !o.dsc   ? `${o.t} 不支援 DSC，DSC 與 Target BPP 不生效。` :
-        p.dsc             ? `DSC 生效：壓縮比 ${dscText()}，Target BPP ${p.bpp} bit，取較保守者計算。` :
-                            'DSC 關閉：以未壓縮頻寬計算（不使用 Target BPP）。';
+        !S.rxDsc && p.dsc ? 'RX DSC 目前為關閉，此 Port 的 DSC、壓縮比與 Target BPP 暫不生效。' :
+        p.dsc && !o.dsc   ? `${o.t} 不支援 DSC，DSC、壓縮比與 Target BPP 不生效。` :
+        p.dsc             ? `DSC 生效：壓縮比 ${dscOpt(p.dr).t}、Target BPP ${p.bpp} bit，取較保守者計算。` :
+                            'DSC 關閉：以未壓縮頻寬計算（不使用壓縮比與 Target BPP）。';
     });
   }
 
@@ -696,7 +696,7 @@
       rx:S.rxGen, rr:S.rxRate, rd:S.rxDsc ? 1 : 0, np:S.np
     };
     S.p.forEach((p, i) => {
-      q['p' + (i + 1)] = [p.out, p.w, p.h, p.hz, p.ch, p.dsc ? 1 : 0, p.on ? 1 : 0, p.bpp].join('.');
+      q['p' + (i + 1)] = [p.out, p.w, p.h, p.hz, p.ch, p.dsc ? 1 : 0, p.on ? 1 : 0, p.bpp, p.dr].join('_');
     });
     u.search = new URLSearchParams(q).toString();
     return u.toString();
@@ -730,7 +730,9 @@
     const np = num('np', 1, 4); if (np !== null) S.np = np;
     for (let i = 0; i < 4; i++){
       const v = q.get('p' + (i + 1)); if (!v) continue;
-      const [out, pw, ph, phz, pch, pd, pon, pbp] = v.split('.');
+      // 新格式用「_」分隔（因壓縮比 2.4 含小數點）；同時相容舊版 3:1 以「.」分隔的 8 欄位連結
+      const f = v.includes('_') ? v.split('_') : v.split('.');
+      const [out, pw, ph, phz, pch, pd, pon, pbp, pdr] = f;
       const p = S.p[i];
       if (OUTS.some(o => o.k === out)) p.out = out;
       const W = parseInt(pw, 10), H = parseInt(ph, 10), Z = parseInt(phz, 10), B = parseInt(pbp, 10);
@@ -741,6 +743,7 @@
       if (pd !== undefined) p.dsc = pd === '1';
       if (pon !== undefined) p.on = pon !== '0';
       if (TBPP.includes(B)) p.bpp = B;
+      if (DSC_OPTS.some(o => o.k === pdr)) p.dr = pdr;
       p.res = resKey(p.w, p.h);
     }
     if (!RX[S.rxGen].rates.some(r => r.k === S.rxRate)){
@@ -859,7 +862,7 @@
       const p = pOf(b), f = b.dataset.pf, v = b.dataset.v;
       if (f === 'hz' || f === 'bpp') p[f] = +v;
       else if (f === 'on' || f === 'dsc') p[f] = v === '1';
-      else p[f] = v;
+      else p[f] = v;                       // out / ch / dr
       render();
     });
     $('portCards').addEventListener('change', e => {
