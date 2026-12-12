@@ -1,848 +1,832 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html>
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
 <head>
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-  <meta http-equiv="Content-Style-Type" content="text/css">
-  <title></title>
-  <meta name="Generator" content="Cocoa HTML Writer">
-  <meta name="CocoaVersion" content="2685.7">
-  <style type="text/css">
-    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
-    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="頻寬計算機">
+<title>DP / HDMI 頻寬計算機</title>
+<style>
+  :root{
+    --bg:#0b1020; --card:#131a2e; --card2:#1a2340; --line:#2a3558;
+    --text:#eaf0ff; --sub:#9aa8cf; --accent:#4cc9f0; --accent2:#7b61ff;
+    --ok:#2ee59d; --warn:#ffcf40; --bad:#ff5d6c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    line-height:1.5}
+  body{background:radial-gradient(1200px 500px at 50% -100px,#1b2850 0%,var(--bg) 60%) no-repeat,var(--bg)}
+  body:not(.mst) .mst-only{display:none !important}
+  body.mst .sst-only{display:none !important}
+  .wrap{max-width:480px;margin:0 auto;padding:16px 14px calc(170px + env(safe-area-inset-bottom))}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  h1{font-size:20px;margin:6px 2px 2px;letter-spacing:.5px}
+  h1 span{color:var(--accent)}
+  .subtitle{color:var(--sub);font-size:13px;margin:0 2px 14px}
+  #installBtn{display:none;min-height:36px;font-size:12px;padding:4px 10px;margin-top:6px;white-space:nowrap}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:14px;margin:0 0 10px;color:var(--accent);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .card h2 small{color:var(--sub);font-weight:400;font-size:12px;text-align:right}
+  .grid{display:grid;gap:8px}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  button{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);
+    border-radius:12px;min-height:46px;padding:6px 8px;cursor:pointer;transition:.15s;touch-action:manipulation}
+  button:active{transform:scale(.96)}
+  button.on{background:linear-gradient(135deg,var(--accent2),#3a86ff);border-color:transparent;font-weight:700;
+    box-shadow:0 4px 14px rgba(76,120,255,.35)}
+  .preset b{display:block;font-size:14px}
+  .preset i,.rate i{display:block;font-style:normal;font-size:11px;color:var(--sub)}
+  .preset.on i,.rate.on i{color:#e3e9ff}
+  .rate b{display:block;font-size:13px}
+  .row{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .row .x{color:var(--sub);padding-top:18px}
+  input[type=number],select{width:100%;min-height:46px;font-size:16px;color:var(--text);background:#0e1427;
+    border:1px solid var(--line);border-radius:12px;padding:0 12px;outline:none}
+  input[type=number]{text-align:center}
+  select{appearance:none;-webkit-appearance:none;padding-right:12px}
+  input[type=number]:focus,select:focus{border-color:var(--accent)}
+  label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
+  label.lb:first-of-type{margin-top:0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border-radius:999px;min-width:62px;flex:1 0 28%}
+  .stepper{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;margin-top:10px}
+  .stepper button{font-size:22px}
+  input[type=range]{width:100%;margin:12px 0 0;accent-color:var(--accent2);height:32px}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#0e1427;border:1px solid var(--line);
+    border-radius:12px;padding:3px;gap:3px}
+  .seg button{border:none;background:transparent;border-radius:9px;min-height:44px;font-size:14px}
+  .seg button.on{background:linear-gradient(135deg,var(--accent2),#3a86ff)}
+  .hint{font-size:12px;color:var(--sub);margin:8px 2px 0}
+  .pcard{border-left:3px solid var(--accent2)}
+  .pcard .chips .chip{flex:1 0 28%}
+
+  /* Timing */
+  .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tcell{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+  .tcell span{display:block;font-size:11px;color:var(--sub)}
+  .tcell b{font-size:17px;font-variant-numeric:tabular-nums}
+  .tcell.wide{grid-column:1/-1;background:linear-gradient(135deg,#1c2a55,#1a2340)}
+  .tcell.wide b{color:var(--accent);font-size:20px}
+
+  /* 結果 */
+  .grp{font-size:12px;color:var(--sub);margin:4px 2px 0;letter-spacing:1px}
+  .res{display:flex;flex-direction:column;gap:10px}
+  .item{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .item .top{display:flex;align-items:center;gap:10px}
+  .lamp{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 10px currentColor}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  .lamp.ok{background:var(--ok)} .lamp.warn{background:var(--warn)} .lamp.bad{background:var(--bad)}
+  .item .name{font-weight:700;font-size:14px;flex:1}
+  .item .tag{font-size:12px;font-weight:700}
+  .item .sub{font-size:12px;color:var(--sub);margin:4px 0 0 24px}
+  .bar{height:6px;background:#0e1427;border-radius:99px;margin:8px 0 4px;overflow:hidden}
+  .bar>div{height:100%;border-radius:99px;transition:width .25s}
+  .bar .ok{background:var(--ok)} .bar .warn{background:var(--warn)} .bar .bad{background:var(--bad)}
+  .item .meta{font-size:12px;color:var(--sub);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+  /* 底部固定欄 */
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:10;
+    background:rgba(11,16,32,.93);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .dock-in{max-width:480px;margin:0 auto}
+  .dock-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .big{font-size:28px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .big small{font-size:14px;color:var(--sub);margin-left:4px;font-weight:500}
+  .dock-sub{font-size:11px;color:var(--sub);text-align:right;flex:1}
+  #shareBtn{min-width:46px;font-size:18px;padding:0}
+  .dots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px 4px;margin-top:8px}
+  .dot{text-align:center;font-size:10px;color:var(--sub);line-height:1.2}
+  .dot i{display:block;width:12px;height:12px;border-radius:50%;margin:0 auto 3px}
+  .dot i.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .dot i.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+  .dot i.bad{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+  .legend{display:flex;gap:12px;font-size:12px;color:var(--sub);margin-top:10px;flex-wrap:wrap}
+  .foot{font-size:11px;color:var(--sub);margin:14px 4px 0}
+  #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    background:#22305f;color:#fff;border:1px solid var(--accent);padding:10px 16px;border-radius:999px;
+    font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90vw;text-align:center}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
 </head>
 <body>
-<p class="p1">&lt;!DOCTYPE html&gt;</p>
-<p class="p1">&lt;html lang="zh-Hant-TW"&gt;</p>
-<p class="p1">&lt;head&gt;</p>
-<p class="p1">&lt;meta charset="UTF-8"&gt;</p>
-<p class="p1">&lt;meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"&gt;</p>
-<p class="p1">&lt;meta name="theme-color" content="#0b1020"&gt;</p>
-<p class="p1">&lt;meta name="mobile-web-app-capable" content="yes"&gt;</p>
-<p class="p1">&lt;meta name="apple-mobile-web-app-capable" content="yes"&gt;</p>
-<p class="p1">&lt;meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"&gt;</p>
-<p class="p1">&lt;meta name="apple-mobile-web-app-title" content="頻寬計算機"&gt;</p>
-<p class="p1">&lt;title&gt;DP / HDMI 頻寬計算機&lt;/title&gt;</p>
-<p class="p1">&lt;style&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>:root{</p>
-<p class="p1"><span class="Apple-converted-space">    </span>--bg:#0b1020; --card:#131a2e; --card2:#1a2340; --line:#2a3558;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>--text:#eaf0ff; --sub:#9aa8cf; --accent:#4cc9f0; --accent2:#7b61ff;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>--ok:#2ee59d; --warn:#ffcf40; --bad:#ff5d6c;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>html,body{margin:0;background:var(--bg);color:var(--text);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>line-height:1.5}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>body{background:radial-gradient(1200px 500px at 50% -100px,#1b2850 0%,var(--bg) 60%) no-repeat,var(--bg)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>body:not(.mst) .mst-only{display:none !important}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>body.mst .sst-only{display:none !important}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.wrap{max-width:480px;margin:0 auto;padding:16px 14px calc(170px + env(safe-area-inset-bottom))}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>h1{font-size:20px;margin:6px 2px 2px;letter-spacing:.5px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>h1 span{color:var(--accent)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.subtitle{color:var(--sub);font-size:13px;margin:0 2px 14px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>#installBtn{display:none;min-height:36px;font-size:12px;padding:4px 10px;margin-top:6px;white-space:nowrap}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.card h2{font-size:14px;margin:0 0 10px;color:var(--accent);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.card h2 small{color:var(--sub);font-weight:400;font-size:12px;text-align:right}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.grid{display:grid;gap:8px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.g2{grid-template-columns:repeat(2,1fr)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.g3{grid-template-columns:repeat(3,1fr)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.g4{grid-template-columns:repeat(4,1fr)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>button{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>border-radius:12px;min-height:46px;padding:6px 8px;cursor:pointer;transition:.15s;touch-action:manipulation}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>button:active{transform:scale(.96)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>button.on{background:linear-gradient(135deg,var(--accent2),#3a86ff);border-color:transparent;font-weight:700;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>box-shadow:0 4px 14px rgba(76,120,255,.35)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.preset b{display:block;font-size:14px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.preset i,.rate i{display:block;font-style:normal;font-size:11px;color:var(--sub)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.preset.on i,.rate.on i{color:#e3e9ff}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.rate b{display:block;font-size:13px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.row{display:flex;gap:8px;align-items:center;margin-top:10px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.row .x{color:var(--sub);padding-top:18px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>input[type=number],select{width:100%;min-height:46px;font-size:16px;color:var(--text);background:#0e1427;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>border:1px solid var(--line);border-radius:12px;padding:0 12px;outline:none}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>input[type=number]{text-align:center}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>select{appearance:none;-webkit-appearance:none;padding-right:12px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>input[type=number]:focus,select:focus{border-color:var(--accent)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>label.lb:first-of-type{margin-top:0}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.chips{display:flex;flex-wrap:wrap;gap:8px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.chip{border-radius:999px;min-width:62px;flex:1 0 28%}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.stepper{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;margin-top:10px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.stepper button{font-size:22px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>input[type=range]{width:100%;margin:12px 0 0;accent-color:var(--accent2);height:32px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#0e1427;border:1px solid var(--line);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>border-radius:12px;padding:3px;gap:3px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.seg button{border:none;background:transparent;border-radius:9px;min-height:44px;font-size:14px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.seg button.on{background:linear-gradient(135deg,var(--accent2),#3a86ff)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.hint{font-size:12px;color:var(--sub);margin:8px 2px 0}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.pcard{border-left:3px solid var(--accent2)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.pcard .chips .chip{flex:1 0 28%}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>/* Timing */</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.tcell{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.tcell span{display:block;font-size:11px;color:var(--sub)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.tcell b{font-size:17px;font-variant-numeric:tabular-nums}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.tcell.wide{grid-column:1/-1;background:linear-gradient(135deg,#1c2a55,#1a2340)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.tcell.wide b{color:var(--accent);font-size:20px}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>/* 結果 */</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.grp{font-size:12px;color:var(--sub);margin:4px 2px 0;letter-spacing:1px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.res{display:flex;flex-direction:column;gap:10px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.item{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.item .top{display:flex;align-items:center;gap:10px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.lamp{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 10px currentColor}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.lamp.ok{background:var(--ok)} .lamp.warn{background:var(--warn)} .lamp.bad{background:var(--bad)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.item .name{font-weight:700;font-size:14px;flex:1}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.item .tag{font-size:12px;font-weight:700}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.item .sub{font-size:12px;color:var(--sub);margin:4px 0 0 24px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.bar{height:6px;background:#0e1427;border-radius:99px;margin:8px 0 4px;overflow:hidden}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.bar&gt;div{height:100%;border-radius:99px;transition:width .25s}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.bar .ok{background:var(--ok)} .bar .warn{background:var(--warn)} .bar .bad{background:var(--bad)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.item .meta{font-size:12px;color:var(--sub);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>/* 底部固定欄 */</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.dock{position:fixed;left:0;right:0;bottom:0;z-index:10;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>background:rgba(11,16,32,.93);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.dock-in{max-width:480px;margin:0 auto}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.dock-top{display:flex;align-items:center;justify-content:space-between;gap:10px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.big{font-size:28px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.big small{font-size:14px;color:var(--sub);margin-left:4px;font-weight:500}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.dock-sub{font-size:11px;color:var(--sub);text-align:right;flex:1}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>#shareBtn{min-width:46px;font-size:18px;padding:0}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.dots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px 4px;margin-top:8px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.dot{text-align:center;font-size:10px;color:var(--sub);line-height:1.2}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.dot i{display:block;width:12px;height:12px;border-radius:50%;margin:0 auto 3px}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.dot i.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.dot i.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.dot i.bad{background:var(--bad);box-shadow:0 0 8px var(--bad)}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.legend{display:flex;gap:12px;font-size:12px;color:var(--sub);margin-top:10px;flex-wrap:wrap}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>.foot{font-size:11px;color:var(--sub);margin:14px 4px 0}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,20px);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>background:#22305f;color:#fff;border:1px solid var(--accent);padding:10px 16px;border-radius:999px;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90vw;text-align:center}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>#toast.show{opacity:1;transform:translate(-50%,0)}</p>
-<p class="p1">&lt;/style&gt;</p>
-<p class="p1">&lt;/head&gt;</p>
-<p class="p1">&lt;body&gt;</p>
-<p class="p1">&lt;div class="wrap"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;div class="head"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;h1&gt;DP / HDMI &lt;span&gt;頻寬計算機&lt;/span&gt;&lt;/h1&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;p class="subtitle"&gt;調整參數，即時判斷各介面版本是否足夠&lt;/p&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;button id="installBtn"&gt;⬇ 安裝&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;!-- 傳輸模式 --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;傳輸模式 &lt;small&gt;SST / MST&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="seg" id="modeSeg"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;p class="hint" id="modeHint"&gt;&lt;/p&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;!-- ===== MST 專用 ===== --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card mst-only"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;DP RX 規格 &lt;small id="rxLabel"&gt;&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="seg" id="rxGenSeg"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="grid" id="rxRates" style="margin-top:10px"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;p class="hint" id="rxHint"&gt;&lt;/p&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card mst-only"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;RX Port 數 &lt;small&gt;MST 輸出埠&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="seg" id="npSeg"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;div id="portCards" class="mst-only"&gt;&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;!-- ===== SST 專用 ===== --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card sst-only"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;解析度 &lt;small id="resLabel"&gt;&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="grid g3" id="presets"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="row"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style="flex:1"&gt;&lt;label class="lb" for="w"&gt;寬 (px)&lt;/label&gt;&lt;input id="w" type="number" inputmode="numeric" min="320" max="16384"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;span class="x"&gt;×&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div style="flex:1"&gt;&lt;label class="lb" for="h"&gt;高 (px)&lt;/label&gt;&lt;input id="h" type="number" inputmode="numeric" min="240" max="8640"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card sst-only"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;更新率 &lt;small&gt;Hz&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="chips" id="hzChips"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="stepper"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;button id="hzMinus" aria-label="減少"&gt;−&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;input id="hz" type="number" inputmode="numeric" min="24" max="1000"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;button id="hzPlus" aria-label="增加"&gt;+&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;input id="hzRange" type="range" min="24" max="500" step="1"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;!-- 全域設定 --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;色深 &lt;small id="bpcNote"&gt;Bits per channel&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="seg" id="bpcSeg"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card sst-only"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;色彩格式 &lt;small&gt;Chroma subsampling&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="seg" id="chromaSeg"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;Overhead &lt;small&gt;消隱區間&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="seg" id="ohSeg"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;p class="hint" id="ohHint"&gt;&lt;/p&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;DSC 壓縮比 &lt;small&gt;Display Stream Compression&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="seg" id="dscSeg"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;p class="hint" id="dscHint"&gt;&lt;/p&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card sst-only"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;Timing 明細 &lt;small id="tMode"&gt;&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="tgrid" id="timing"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;!-- 結果 --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card sst-only"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;支援度判定&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="res" id="results"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;section class="card mst-only"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h2&gt;MST 頻寬判定 &lt;small id="mstLabel"&gt;&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="res" id="mstResults"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/section&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;div class="legend"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;span&gt;&lt;b class="ok"&gt;●&lt;/b&gt; 原生支援&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;span&gt;&lt;b class="warn"&gt;●&lt;/b&gt; 需開啟 DSC&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;span&gt;&lt;b class="bad"&gt;●&lt;/b&gt; 超過上限&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;p class="foot"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>※ 介面上限採「有效頻寬」（已扣除編碼開銷）。MST 以 Time Slot 估算：8b/10b 可用 63 slots、128b/132b（UHBR）可用 64 slots，</p>
-<p class="p1"><span class="Apple-converted-space">    </span>每個 Slot 約為有效頻寬的 1/64，並含 0.6% PBN 餘裕。實際相容性仍取決於顯示器、顯卡、Hub、線材與 EDID 實作。</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/p&gt;</p>
-<p class="p1">&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1">&lt;div class="dock"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;div class="dock-in"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="dock-top"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="big"&gt;&lt;span id="reqBig"&gt;0.00&lt;/span&gt;&lt;small&gt;Gbps&lt;/small&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="dock-sub"&gt;&lt;div id="dockMode"&gt;&lt;/div&gt;&lt;div id="dockRes"&gt;&lt;/div&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;button id="shareBtn" aria-label="分享連結"&gt;🔗&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="dots" id="dots"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/div&gt;</p>
-<p class="p1">&lt;/div&gt;</p>
-<p class="p1">&lt;div id="toast"&gt;&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1">&lt;script&gt;</p>
-<p class="p1">(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">  </span>'use strict';</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>// ===== 設定資料 =====</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const PRESETS = [</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{n:'1080p', w:1920, h:1080, s:'1920×1080'},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{n:'2K 1440p', w:2560, h:1440, s:'2560×1440'},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{n:'4K 2160p', w:3840, h:2160, s:'3840×2160'},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{n:'5K', w:5120, h:2880, s:'5120×2880'},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{n:'8K', w:7680, h:4320, s:'7680×4320'},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{n:'帶魚屏', w:3440, h:1440, s:'3440×1440'},</p>
-<p class="p1"><span class="Apple-converted-space">  </span>];</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const HZ_LIST = [60,120,144,165,240,360];</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const PORT_HZ = [30,60,120,144,240,480];</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const BPC = [8,10,12];</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const CHROMA = [</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{k:'444', t:'RGB / 4:4:4', s:'4:4:4', f:1},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{k:'422', t:'4:2:2', s:'4:2:2', f:0.6667},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{k:'420', t:'4:2:0', s:'4:2:0', f:0.5},</p>
-<p class="p1"><span class="Apple-converted-space">  </span>];</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const OH = [{k:'none', t:'不計'},{k:'cvt', t:'CVT-R2'},{k:'safe', t:'保守 +10%'}];</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const OH_HINT = {</p>
-<p class="p1"><span class="Apple-converted-space">    </span>none:'僅計算有效像素資料，不含消隱區間。',</p>
-<p class="p1"><span class="Apple-converted-space">    </span>cvt:'依 CVT-R2（Reduced Blanking v2）估算：水平消隱 80 像素、垂直消隱 ≥ 460 µs。',</p>
-<p class="p1"><span class="Apple-converted-space">    </span>safe:'水平總像素放大 10%，適合保守評估。'</p>
-<p class="p1"><span class="Apple-converted-space">  </span>};</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const DSC_OPTS = [{k:'3', v:3, t:'3:1'},{k:'2.4', v:2.4, t:'2.4:1'}];</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const DSC_HINT = {</p>
-<p class="p1"><span class="Apple-converted-space">    </span>'3':'3:1 為多數規格標示的最高壓縮比（約 8 bpp 目標）。',</p>
-<p class="p1"><span class="Apple-converted-space">    </span>'2.4':'2.4:1 較保守，畫質較佳，但可涵蓋的情境較少。'</p>
-<p class="p1"><span class="Apple-converted-space">  </span>};</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const LINKS = [</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'hdmi14', name:'HDMI 1.4',<span class="Apple-converted-space">        </span>short:'H1.4', max:8.16,<span class="Apple-converted-space">  </span>dsc:false},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'hdmi20', name:'HDMI 2.0',<span class="Apple-converted-space">        </span>short:'H2.0', max:14.4,<span class="Apple-converted-space">  </span>dsc:false},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'frl3', <span class="Apple-converted-space">  </span>name:'HDMI 2.1 (FRL3)', short:'FRL3', max:21.33, dsc:true},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'frl4', <span class="Apple-converted-space">  </span>name:'HDMI 2.1 (FRL4)', short:'FRL4', max:28.44, dsc:true},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'frl5', <span class="Apple-converted-space">  </span>name:'HDMI 2.1 (FRL5)', short:'FRL5', max:35.56, dsc:true},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{g:'HDMI', id:'frl6', <span class="Apple-converted-space">  </span>name:'HDMI 2.1 (FRL6)', short:'FRL6', max:42.67, dsc:true},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{g:'DisplayPort', id:'dp12', name:'DisplayPort 1.2 (HBR2)', short:'DP1.2', max:17.28, dsc:false},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{g:'DisplayPort', id:'dp14', name:'DisplayPort 1.4 (HBR3)', short:'DP1.4', max:25.92, dsc:true},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{g:'DisplayPort', id:'u10',<span class="Apple-converted-space">  </span>name:'DisplayPort 2.1 (UHBR10)', <span class="Apple-converted-space">  </span>short:'U10', <span class="Apple-converted-space">  </span>max:38.69, dsc:true},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{g:'DisplayPort', id:'u135', name:'DisplayPort 2.1 (UHBR13.5)', short:'U13.5', max:52.22, dsc:true},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{g:'DisplayPort', id:'u20',<span class="Apple-converted-space">  </span>name:'DisplayPort 2.1 (UHBR20)', <span class="Apple-converted-space">  </span>short:'U20', <span class="Apple-converted-space">  </span>max:77.37, dsc:true},</p>
-<p class="p1"><span class="Apple-converted-space">  </span>];</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>// ----- MST 資料 -----</p>
-<p class="p1"><span class="Apple-converted-space">  </span>// 有效頻寬：8b/10b = 原始速率 ×4 lane ×0.8；UHBR 沿用規格表數值</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const RX = {</p>
-<p class="p1"><span class="Apple-converted-space">    </span>dp14:{t:'DP 1.4', enc:'8b/10b', slots:63, rates:[</p>
-<p class="p1"><span class="Apple-converted-space">      </span>{k:'rbr',<span class="Apple-converted-space">  </span>t:'RBR',<span class="Apple-converted-space">  </span>s:'1.62G ×4', bw:5.184},</p>
-<p class="p1"><span class="Apple-converted-space">      </span>{k:'hbr',<span class="Apple-converted-space">  </span>t:'HBR',<span class="Apple-converted-space">  </span>s:'2.7G ×4',<span class="Apple-converted-space">  </span>bw:8.64},</p>
-<p class="p1"><span class="Apple-converted-space">      </span>{k:'hbr2', t:'HBR2', s:'5.4G ×4',<span class="Apple-converted-space">  </span>bw:17.28},</p>
-<p class="p1"><span class="Apple-converted-space">      </span>{k:'hbr3', t:'HBR3', s:'8.1G ×4',<span class="Apple-converted-space">  </span>bw:25.92},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>]},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>dp21:{t:'DP 2.1', enc:'128b/132b', slots:64, rates:[</p>
-<p class="p1"><span class="Apple-converted-space">      </span>{k:'u10',<span class="Apple-converted-space">  </span>t:'UHBR10', <span class="Apple-converted-space">  </span>s:'10G ×4', <span class="Apple-converted-space">  </span>bw:38.69},</p>
-<p class="p1"><span class="Apple-converted-space">      </span>{k:'u135', t:'UHBR13.5', s:'13.5G ×4', bw:52.22},</p>
-<p class="p1"><span class="Apple-converted-space">      </span>{k:'u20',<span class="Apple-converted-space">  </span>t:'UHBR20', <span class="Apple-converted-space">  </span>s:'20G ×4', <span class="Apple-converted-space">  </span>bw:77.37},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>]},</p>
-<p class="p1"><span class="Apple-converted-space">  </span>};</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const OUTS = [</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{k:'dp14', t:'DP1.4',<span class="Apple-converted-space">        </span>cap:25.92, dsc:true,<span class="Apple-converted-space">  </span>n:'HBR3'},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{k:'dp21', t:'DP2.1',<span class="Apple-converted-space">        </span>cap:77.37, dsc:true,<span class="Apple-converted-space">  </span>n:'UHBR20'},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{k:'tmds', t:'HDMI2.1 TMDS', cap:14.4,<span class="Apple-converted-space">  </span>dsc:false, n:'TMDS 18G'},</p>
-<p class="p1"><span class="Apple-converted-space">    </span>{k:'frl',<span class="Apple-converted-space">  </span>t:'HDMI2.1 FRL',<span class="Apple-converted-space">  </span>cap:42.67, dsc:true,<span class="Apple-converted-space">  </span>n:'FRL6'},</p>
-<p class="p1"><span class="Apple-converted-space">  </span>];</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const PRES = [</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['1280x720',<span class="Apple-converted-space">  </span>'720p · 1280×720'],</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['1920x1080', '1080p · 1920×1080'],</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['2560x1080', 'UW-FHD · 2560×1080'],</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['2560x1440', '2K 1440p · 2560×1440'],</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['3440x1440', 'UWQHD · 3440×1440'],</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['3840x1600', 'UW4K · 3840×1600'],</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['3840x2160', '4K 2160p · 3840×2160'],</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['5120x1440', 'DQHD · 5120×1440'],</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['5120x2160', '5K2K · 5120×2160'],</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['5120x2880', '5K · 5120×2880'],</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['7680x4320', '8K · 7680×4320'],</p>
-<p class="p1"><span class="Apple-converted-space">    </span>['custom',<span class="Apple-converted-space">    </span>'自訂解析度…'],</p>
-<p class="p1"><span class="Apple-converted-space">  </span>];</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const PBN_MARGIN = 1.006;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>// ===== 狀態 =====</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const defPort = () =&gt; ({out:'dp14', res:'1920x1080', w:1920, h:1080, hz:60, ch:'444'});</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const S = {</p>
-<p class="p1"><span class="Apple-converted-space">    </span>mode:'sst',</p>
-<p class="p1"><span class="Apple-converted-space">    </span>w:3840, h:2160, hz:60, bpc:8, chroma:'444', oh:'cvt', dsc:'3',</p>
-<p class="p1"><span class="Apple-converted-space">    </span>rxGen:'dp14', rxRate:'hbr3', np:2,</p>
-<p class="p1"><span class="Apple-converted-space">    </span>p:[defPort(), defPort(), defPort(), defPort()]</p>
-<p class="p1"><span class="Apple-converted-space">  </span>};</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const $ = id =&gt; document.getElementById(id);</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const clamp = (v,a,b) =&gt; Math.min(b, Math.max(a, v));</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const dscRatio = () =&gt; DSC_OPTS.find(o =&gt; o.k === S.dsc).v;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const dscText<span class="Apple-converted-space">  </span>= () =&gt; DSC_OPTS.find(o =&gt; o.k === S.dsc).t;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const chroma = k =&gt; CHROMA.find(c =&gt; c.k === k);</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const resKey = (w,h) =&gt; { const k = w + 'x' + h; return PRES.some(p =&gt; p[0] === k) ? k : 'custom'; };</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const curRate = () =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const rx = RX[S.rxGen];</p>
-<p class="p1"><span class="Apple-converted-space">    </span>return rx.rates.find(r =&gt; r.k === S.rxRate) || rx.rates[rx.rates.length - 1];</p>
-<p class="p1"><span class="Apple-converted-space">  </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>// ===== Timing / 計算 =====</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function timing(w, h, hz){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (S.oh === 'none') return {ht:w, vt:h, hb:0, vb:0, mode:'無消隱'};</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (S.oh === 'safe'){</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const ht = Math.round(w * 1.10);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>return {ht, vt:h, hb:ht - w, vb:0, mode:'保守 +10%'};</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const hb = 80, tBlank = 460e-6;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const lineT = (1 / hz - tBlank) / h;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>let vb;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (lineT &lt;= 0) vb = Math.ceil(h * 0.1);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>else vb = Math.min(h, Math.max(Math.ceil(tBlank / lineT), 1 + 8 + 6));</p>
-<p class="p1"><span class="Apple-converted-space">    </span>return {ht:w + hb, vt:h + vb, hb, vb, mode:'CVT-R2'};</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function calc(w, h, hz, ch){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const base = w * h * hz * (S.bpc * 3) * chroma(ch).f / 1e9;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const t = timing(w, h, hz);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const of = (t.ht * t.vt) / (w * h);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>return {base, of, req: base * of, t};</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function judge(link, req){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (req &lt;= link.max) return {st:'ok', tag:'原生支援', need:1};</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const need = req / link.max;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (link.dsc &amp;&amp; need &lt;= dscRatio()) return {st:'warn', tag:'需開啟 DSC', need};</p>
-<p class="p1"><span class="Apple-converted-space">    </span>return {st:'bad', tag:'超過上限', need};</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const worst = arr =&gt; arr.includes('bad') ? 'bad' : arr.includes('warn') ? 'warn' : 'ok';</p>
-<p class="p1"><span class="Apple-converted-space">  </span>const TAG = {ok:'原生支援', warn:'需開啟 DSC', bad:'超過上限'};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>// ----- MST 計算 -----</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function mstCalc(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const rx = RX[S.rxGen], rate = curRate();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const slotBw = rate.bw / 64; <span class="Apple-converted-space">          </span>// 每個 Time Slot 的有效頻寬 (Gbps)</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const ratio = dscRatio();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const toSlots = g =&gt; Math.max(1, Math.ceil(g * PBN_MARGIN / slotBw - 1e-9));</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const ports = S.p.slice(0, S.np).map((p, i) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const o = OUTS.find(x =&gt; x.k === p.out);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const c = calc(p.w, p.h, p.hz, p.ch);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>let st, load;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (c.req &lt;= o.cap){ st = 'ok'; load = c.req; }</p>
-<p class="p1"><span class="Apple-converted-space">      </span>else if (o.dsc &amp;&amp; c.req / ratio &lt;= o.cap){ st = 'warn'; load = c.req / ratio; }</p>
-<p class="p1"><span class="Apple-converted-space">      </span>else { st = 'bad'; load = c.req; }</p>
-<p class="p1"><span class="Apple-converted-space">      </span>return {i, p, o, c, st, load,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>slots: toSlots(load),</p>
-<p class="p1"><span class="Apple-converted-space">        </span>slotsDsc: toSlots(o.dsc ? c.req / ratio : c.req)};</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const used = ports.reduce((a, x) =&gt; a + x.slots, 0);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const usedDsc = ports.reduce((a, x) =&gt; a + x.slotsDsc, 0);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const avail = rx.slots;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>let linkSt, linkTag;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (used &lt;= avail){ linkSt = 'ok'; linkTag = 'Slots 足夠'; }</p>
-<p class="p1"><span class="Apple-converted-space">    </span>else if (usedDsc &lt;= avail){ linkSt = 'warn'; linkTag = '需全部啟用 DSC'; }</p>
-<p class="p1"><span class="Apple-converted-space">    </span>else { linkSt = 'bad'; linkTag = 'Slots 不足'; }</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const total = ports.reduce((a, x) =&gt; a + x.load, 0);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>return {rx, rate, slotBw, ports, used, usedDsc, avail, linkSt, linkTag, total};</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>// ===== 建立控制項 =====</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function buildControls(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('modeSeg').innerHTML =</p>
-<p class="p1"><span class="Apple-converted-space">      </span>`&lt;button data-mode="sst"&gt;SST 單一串流&lt;/button&gt;&lt;button data-mode="mst"&gt;MST 多串流&lt;/button&gt;`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('rxGenSeg').innerHTML = Object.keys(RX).map(k =&gt; `&lt;button data-gen="${k}"&gt;${RX[k].t}&lt;/button&gt;`).join('');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('npSeg').innerHTML = [1,2,3,4].map(n =&gt; `&lt;button data-np="${n}"&gt;${n} Port${n &gt; 1 ? 's' : ''}&lt;/button&gt;`).join('');</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('presets').innerHTML = PRESETS.map((p,i) =&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>`&lt;button class="preset" data-i="${i}"&gt;&lt;b&gt;${p.n}&lt;/b&gt;&lt;i&gt;${p.s}&lt;/i&gt;&lt;/button&gt;`).join('');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('hzChips').innerHTML = HZ_LIST.map(v =&gt; `&lt;button class="chip" data-hz="${v}"&gt;${v}&lt;/button&gt;`).join('');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('bpcSeg').innerHTML = BPC.map(v =&gt; `&lt;button data-bpc="${v}"&gt;${v}-bit&lt;/button&gt;`).join('');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('chromaSeg').innerHTML = CHROMA.map(c =&gt; `&lt;button data-ch="${c.k}"&gt;${c.t}&lt;/button&gt;`).join('');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('ohSeg').innerHTML = OH.map(o =&gt; `&lt;button data-oh="${o.k}"&gt;${o.t}&lt;/button&gt;`).join('');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('dscSeg').innerHTML = DSC_OPTS.map(o =&gt; `&lt;button data-dsc="${o.k}"&gt;${o.t}&lt;/button&gt;`).join('');</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>// 每個 Port 的設定卡</p>
-<p class="p1"><span class="Apple-converted-space">    </span>let pc = '';</p>
-<p class="p1"><span class="Apple-converted-space">    </span>for (let i = 0; i &lt; 4; i++){</p>
-<p class="p1"><span class="Apple-converted-space">      </span>pc += `</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;section class="card pcard" id="pc${i}" data-pi="${i}"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h2&gt;Port ${i + 1} &lt;small id="pl${i}"&gt;&lt;/small&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;label class="lb"&gt;Output Spec&lt;/label&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="grid g2"&gt;${OUTS.map(o =&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>`&lt;button data-pf="out" data-v="${o.k}"&gt;${o.t}&lt;/button&gt;`).join('')}&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;label class="lb" for="pres${i}"&gt;Resolution&lt;/label&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;select id="pres${i}" data-pf="res"&gt;${PRES.map(r =&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>`&lt;option value="${r[0]}"&gt;${r[1]}&lt;/option&gt;`).join('')}&lt;/select&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="row" id="pcust${i}"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;div style="flex:1"&gt;&lt;label class="lb" for="pw${i}"&gt;寬 (px)&lt;/label&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;input id="pw${i}" data-pf="w" type="number" inputmode="numeric" min="320" max="16384"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;span class="x"&gt;×&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;div style="flex:1"&gt;&lt;label class="lb" for="ph${i}"&gt;高 (px)&lt;/label&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;input id="ph${i}" data-pf="h" type="number" inputmode="numeric" min="240" max="8640"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;label class="lb"&gt;Refresh Rate (Hz)&lt;/label&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="grid g3"&gt;${PORT_HZ.map(v =&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>`&lt;button data-pf="hz" data-v="${v}"&gt;${v} Hz&lt;/button&gt;`).join('')}&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div style="margin-top:8px"&gt;&lt;label class="lb" for="phz${i}"&gt;自訂更新率 (Hz)&lt;/label&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;input id="phz${i}" data-pf="hzin" type="number" inputmode="numeric" min="24" max="1000"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;label class="lb"&gt;Color Space&lt;/label&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="seg"&gt;${CHROMA.map(c =&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>`&lt;button data-pf="ch" data-v="${c.k}"&gt;${c.s}&lt;/button&gt;`).join('')}&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;/section&gt;`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('portCards').innerHTML = pc;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>let html = '', last = '';</p>
-<p class="p1"><span class="Apple-converted-space">    </span>LINKS.forEach(l =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (l.g !== last){ html += `&lt;div class="grp"&gt;${l.g.toUpperCase()}&lt;/div&gt;`; last = l.g; }</p>
-<p class="p1"><span class="Apple-converted-space">      </span>html += `</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="item" id="r_${l.id}"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="top"&gt;&lt;span class="lamp"&gt;&lt;/span&gt;&lt;span class="name"&gt;${l.name}&lt;/span&gt;&lt;span class="tag"&gt;&lt;/span&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="bar"&gt;&lt;div&gt;&lt;/div&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="meta"&gt;&lt;span class="m1"&gt;&lt;/span&gt;&lt;span class="m2"&gt;&lt;/span&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('results').innerHTML = html;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>const setDots = arr =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('dots').innerHTML = arr.map(d =&gt; `&lt;div class="dot"&gt;&lt;i class="${d.st}"&gt;&lt;/i&gt;${d.s}&lt;/div&gt;`).join('');</p>
-<p class="p1"><span class="Apple-converted-space">  </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>// ===== 更新畫面 =====</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function render(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>document.body.classList.toggle('mst', S.mode === 'mst');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-mode]').forEach(b =&gt; b.classList.toggle('on', b.dataset.mode === S.mode));</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('modeHint').textContent = S.mode === 'sst'</p>
-<p class="p1"><span class="Apple-converted-space">      </span>? 'SST：單一顯示器，一條連結傳一路影像。'</p>
-<p class="p1"><span class="Apple-converted-space">      </span>: 'MST：一條 DP 連結（RX）以 Time Slot 分給多個輸出 Port。';</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-bpc]').forEach(b =&gt; b.classList.toggle('on', +b.dataset.bpc === S.bpc));</p>
-<p class="p1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-oh]').forEach(b =&gt; b.classList.toggle('on', b.dataset.oh === S.oh));</p>
-<p class="p1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-dsc]').forEach(b =&gt; b.classList.toggle('on', b.dataset.dsc === S.dsc));</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('ohHint').textContent = OH_HINT[S.oh];</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('dscHint').textContent = DSC_HINT[S.dsc];</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('bpcNote').textContent = S.mode === 'mst' ? '套用至所有 Port' : 'Bits per channel';</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (S.mode === 'mst') renderMST(); else renderSST();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>scheduleURLSync();</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>function renderSST(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (document.activeElement !== $('w'))<span class="Apple-converted-space">  </span>$('w').value<span class="Apple-converted-space">  </span>= S.w;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (document.activeElement !== $('h'))<span class="Apple-converted-space">  </span>$('h').value<span class="Apple-converted-space">  </span>= S.h;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (document.activeElement !== $('hz')) $('hz').value = S.hz;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('hzRange').value = clamp(S.hz, 24, 500);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>document.querySelectorAll('.preset').forEach(b =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const p = PRESETS[b.dataset.i];</p>
-<p class="p1"><span class="Apple-converted-space">      </span>b.classList.toggle('on', p.w === S.w &amp;&amp; p.h === S.h);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-hz]').forEach(b =&gt; b.classList.toggle('on', +b.dataset.hz === S.hz));</p>
-<p class="p1"><span class="Apple-converted-space">    </span>document.querySelectorAll('#chromaSeg [data-ch]').forEach(b =&gt; b.classList.toggle('on', b.dataset.ch === S.chroma));</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('resLabel').textContent = `${S.w}×${S.h} @ ${S.hz}Hz · ${(S.w * S.h / 1e6).toFixed(2)} MP`;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>const {base, of, req, t} = calc(S.w, S.h, S.hz, S.chroma);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('reqBig').textContent = req.toFixed(2);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('dockMode').textContent = `${S.bpc}-bit · ${chroma(S.chroma).t} · DSC ${dscText()}`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('dockRes').textContent = `基礎 ${base.toFixed(2)} × ${of.toFixed(3)}`;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>const pclk = t.ht * t.vt * S.hz / 1e6;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const lineK = t.vt * S.hz / 1e3;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('tMode').textContent = t.mode;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('timing').innerHTML = `</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;Htotal (px)&lt;/span&gt;&lt;b&gt;${t.ht}&lt;/b&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;Vtotal (lines)&lt;/span&gt;&lt;b&gt;${t.vt}&lt;/b&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;H Blank (px)&lt;/span&gt;&lt;b&gt;${t.hb}&lt;/b&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;V Blank (lines)&lt;/span&gt;&lt;b&gt;${t.vb}&lt;/b&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;行頻 (kHz)&lt;/span&gt;&lt;b&gt;${lineK.toFixed(2)}&lt;/b&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="tcell"&gt;&lt;span&gt;消隱係數&lt;/span&gt;&lt;b&gt;×${of.toFixed(4)}&lt;/b&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="tcell wide"&gt;&lt;span&gt;Pixel Clock&lt;/span&gt;&lt;b&gt;${pclk.toFixed(2)} MHz&lt;/b&gt;&lt;/div&gt;`;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>const ratio = dscRatio();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const dots = [];</p>
-<p class="p1"><span class="Apple-converted-space">    </span>LINKS.forEach(l =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const r = judge(l, req);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const el = $('r_' + l.id);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const pct = Math.min(100, req / l.max * 100);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>el.querySelector('.lamp').className = 'lamp ' + r.st;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const tag = el.querySelector('.tag');</p>
-<p class="p1"><span class="Apple-converted-space">      </span>tag.className = 'tag ' + r.st; tag.textContent = r.tag;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const bar = el.querySelector('.bar &gt; div');</p>
-<p class="p1"><span class="Apple-converted-space">      </span>bar.className = r.st; bar.style.width = pct.toFixed(1) + '%';</p>
-<p class="p1"><span class="Apple-converted-space">      </span>el.querySelector('.m1').textContent = `上限 ${l.max} Gbps · 使用率 ${(req / l.max * 100).toFixed(0)}%`;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>el.querySelector('.m2').textContent =</p>
-<p class="p1"><span class="Apple-converted-space">        </span>r.st === 'ok' <span class="Apple-converted-space">  </span>? `餘裕 ${(l.max - req).toFixed(2)} Gbps` :</p>
-<p class="p1"><span class="Apple-converted-space">        </span>r.st === 'warn' ? `需壓縮 ≥ ${r.need.toFixed(2)}:1，${dscText()} 後約 ${(req / ratio).toFixed(2)} Gbps` :</p>
-<p class="p1"><span class="Apple-converted-space">        </span>(l.dsc ? `${dscText()} DSC 後仍需 ${(req / ratio).toFixed(2)} Gbps` :</p>
-<p class="p1"><span class="Apple-converted-space">                 </span>`不支援 DSC，缺口 ${(req - l.max).toFixed(2)} Gbps`);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>dots.push({s:l.short, st:r.st});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>setDots(dots);</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>function renderMST(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const rx = RX[S.rxGen];</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (!rx.rates.some(r =&gt; r.k === S.rxRate)) S.rxRate = rx.rates[rx.rates.length - 1].k;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-gen]').forEach(b =&gt; b.classList.toggle('on', b.dataset.gen === S.rxGen));</p>
-<p class="p1"><span class="Apple-converted-space">    </span>document.querySelectorAll('[data-np]').forEach(b =&gt; b.classList.toggle('on', +b.dataset.np === S.np));</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('rxRates').style.gridTemplateColumns = `repeat(${rx.rates.length &gt; 3 ? 4 : 3},1fr)`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('rxRates').innerHTML = rx.rates.map(r =&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>`&lt;button class="rate ${r.k === S.rxRate ? 'on' : ''}" data-rate="${r.k}"&gt;&lt;b&gt;${r.t}&lt;/b&gt;&lt;i&gt;${r.s}&lt;/i&gt;&lt;/button&gt;`).join('');</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>renderPorts();</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>const m = mstCalc();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('rxLabel').textContent = `${rx.t} · ${m.rate.t}`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('rxHint').textContent =</p>
-<p class="p1"><span class="Apple-converted-space">      </span>`${rx.enc} · 有效頻寬 ${m.rate.bw} Gbps · 可用 ${rx.slots} slots · 每 slot 約 ${m.slotBw.toFixed(3)} Gbps`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('mstLabel').textContent = `${S.np} Port${S.np &gt; 1 ? 's' : ''}`;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>// 結果</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const linkPct = Math.min(100, m.used / m.avail * 100);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>let html = `</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="item"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="top"&gt;&lt;span class="lamp ${m.linkSt}"&gt;&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;span class="name"&gt;RX 連結 · ${m.rx.t} ${m.rate.t}&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;span class="tag ${m.linkSt}"&gt;${m.linkTag}&lt;/span&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="bar"&gt;&lt;div class="${m.linkSt}" style="width:${linkPct.toFixed(1)}%"&gt;&lt;/div&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="meta"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;span&gt;Slots ${m.used} / ${m.avail}（${(m.used / m.avail * 100).toFixed(0)}%）&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;span&gt;${</p>
-<p class="p1"><span class="Apple-converted-space">            </span>m.linkSt === 'ok' <span class="Apple-converted-space">  </span>? `剩餘 ${m.avail - m.used} slots` :</p>
-<p class="p1"><span class="Apple-converted-space">            </span>m.linkSt === 'warn' ? `全部 DSC ${dscText()} 後需 ${m.usedDsc} slots` :</p>
-<p class="p1"><span class="Apple-converted-space">                                  </span>`缺 ${m.used - m.avail} slots（全 DSC 仍需 ${m.usedDsc}）`}&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>m.ports.forEach(x =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const pct = Math.min(100, x.c.req / x.o.cap * 100);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>html += `</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;div class="item"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="top"&gt;&lt;span class="lamp ${x.st}"&gt;&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;span class="name"&gt;Port ${x.i + 1} · ${x.o.t}&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;span class="tag ${x.st}"&gt;${TAG[x.st]}&lt;/span&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="sub"&gt;${x.p.w}×${x.p.h} @ ${x.p.hz}Hz · ${chroma(x.p.ch).s} · ${S.bpc}-bit&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="bar"&gt;&lt;div class="${x.st}" style="width:${pct.toFixed(1)}%"&gt;&lt;/div&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="meta"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;span&gt;需 ${x.c.req.toFixed(2)} / 輸出上限 ${x.o.cap} Gbps（${x.o.n}）&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;span&gt;${x.slots} slots${x.st === 'warn' ? ` · DSC ${dscText()} 後 ${x.load.toFixed(2)} Gbps` :</p>
-<p class="p1"><span class="Apple-converted-space">                 </span>x.st === 'bad' ? (x.o.dsc ? ' · DSC 後仍超過' : ' · 不支援 DSC') : ''}&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('mstResults').innerHTML = html;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('reqBig').textContent = m.total.toFixed(2);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('dockMode').textContent = `${m.rx.t} ${m.rate.t} · ${S.np} Port${S.np &gt; 1 ? 's' : ''}`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('dockRes').textContent = `Slots ${m.used}/${m.avail} · ${S.bpc}-bit`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>setDots([{s:'RX', st:m.linkSt}, ...m.ports.map(x =&gt; ({s:'P' + (x.i + 1), st:x.st}))]);</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>function renderPorts(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>S.p.forEach((p, i) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const card = $('pc' + i);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>card.style.display = i &lt; S.np ? '' : 'none';</p>
-<p class="p1"><span class="Apple-converted-space">      </span>card.querySelectorAll('[data-pf="out"]').forEach(b =&gt; b.classList.toggle('on', b.dataset.v === p.out));</p>
-<p class="p1"><span class="Apple-converted-space">      </span>card.querySelectorAll('[data-pf="hz"]').forEach(b =&gt; b.classList.toggle('on', +b.dataset.v === p.hz));</p>
-<p class="p1"><span class="Apple-converted-space">      </span>card.querySelectorAll('[data-pf="ch"]').forEach(b =&gt; b.classList.toggle('on', b.dataset.v === p.ch));</p>
-<p class="p1"><span class="Apple-converted-space">      </span>$('pres' + i).value = p.res;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>$('pcust' + i).style.display = p.res === 'custom' ? '' : 'none';</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (document.activeElement !== $('pw' + i))<span class="Apple-converted-space">  </span>$('pw' + i).value<span class="Apple-converted-space">  </span>= p.w;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (document.activeElement !== $('ph' + i))<span class="Apple-converted-space">  </span>$('ph' + i).value<span class="Apple-converted-space">  </span>= p.h;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (document.activeElement !== $('phz' + i)) $('phz' + i).value = p.hz;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>$('pl' + i).textContent = `${p.w}×${p.h} @ ${p.hz}Hz`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>// ===== 分享連結 / URL 同步 =====</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function buildURL(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const u = new URL(location.href);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>u.hash = '';</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const q = {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>m:S.mode, w:S.w, h:S.h, hz:S.hz, bpc:S.bpc, ch:S.chroma, oh:S.oh, dsc:S.dsc,</p>
-<p class="p1"><span class="Apple-converted-space">      </span>rx:S.rxGen, rr:S.rxRate, np:S.np</p>
-<p class="p1"><span class="Apple-converted-space">    </span>};</p>
-<p class="p1"><span class="Apple-converted-space">    </span>S.p.forEach((p, i) =&gt; { q['p' + (i + 1)] = [p.out, p.w, p.h, p.hz, p.ch].join('.'); });</p>
-<p class="p1"><span class="Apple-converted-space">    </span>u.search = new URLSearchParams(q).toString();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>return u.toString();</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>let urlTimer = null;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function scheduleURLSync(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>clearTimeout(urlTimer);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>urlTimer = setTimeout(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>try { history.replaceState(null, '', buildURL()); } catch(e) {}</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}, 300);</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function loadFromURL(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const q = new URLSearchParams(location.search);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const num = (k, min, max) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const v = parseInt(q.get(k), 10);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>return isNaN(v) ? null : clamp(v, min, max);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>};</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const w = num('w', 320, 16384), h = num('h', 240, 8640), hz = num('hz', 24, 1000);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (w !== null) S.w = w;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (h !== null) S.h = h;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (hz !== null) S.hz = hz;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const bpc = num('bpc', 8, 12);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (bpc !== null &amp;&amp; BPC.includes(bpc)) S.bpc = bpc;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (CHROMA.some(c =&gt; c.k === q.get('ch'))) S.chroma = q.get('ch');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (OH.some(o =&gt; o.k === q.get('oh'))) S.oh = q.get('oh');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (DSC_OPTS.some(o =&gt; o.k === q.get('dsc'))) S.dsc = q.get('dsc');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (q.get('m') === 'mst' || q.get('m') === 'sst') S.mode = q.get('m');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (RX[q.get('rx')]) S.rxGen = q.get('rx');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (RX[S.rxGen].rates.some(r =&gt; r.k === q.get('rr'))) S.rxRate = q.get('rr');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const np = num('np', 1, 4); if (np !== null) S.np = np;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>for (let i = 0; i &lt; 4; i++){</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const v = q.get('p' + (i + 1)); if (!v) continue;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const [out, pw, ph, phz, pch] = v.split('.');</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const p = S.p[i];</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (OUTS.some(o =&gt; o.k === out)) p.out = out;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const W = parseInt(pw, 10), H = parseInt(ph, 10), Z = parseInt(phz, 10);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (!isNaN(W)) p.w = clamp(W, 320, 16384);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (!isNaN(H)) p.h = clamp(H, 240, 8640);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (!isNaN(Z)) p.hz = clamp(Z, 24, 1000);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (CHROMA.some(c =&gt; c.k === pch)) p.ch = pch;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>p.res = resKey(p.w, p.h);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (!RX[S.rxGen].rates.some(r =&gt; r.k === S.rxRate)){</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const r = RX[S.rxGen].rates; S.rxRate = r[r.length - 1].k;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>let toastTimer = null;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function toast(msg){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const t = $('toast'); t.textContent = msg; t.classList.add('show');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>clearTimeout(toastTimer);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>toastTimer = setTimeout(() =&gt; t.classList.remove('show'), 2200);</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>async function share(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const url = buildURL();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>let text;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (S.mode === 'mst'){</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const m = mstCalc();</p>
-<p class="p1"><span class="Apple-converted-space">      </span>text = `MST ${m.rx.t} ${m.rate.t} · ${S.np} Ports · Slots ${m.used}/${m.avail}`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const {req} = calc(S.w, S.h, S.hz, S.chroma);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>text = `${S.w}×${S.h}@${S.hz}Hz ${S.bpc}-bit 需 ${req.toFixed(2)} Gbps`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (navigator.share){</p>
-<p class="p1"><span class="Apple-converted-space">      </span>try { await navigator.share({title:'DP / HDMI 頻寬計算機', text, url}); return; }</p>
-<p class="p1"><span class="Apple-converted-space">      </span>catch(e){ if (e &amp;&amp; e.name === 'AbortError') return; }</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p1"><span class="Apple-converted-space">    </span>try { await navigator.clipboard.writeText(url); toast('✅ 連結已複製'); }</p>
-<p class="p1"><span class="Apple-converted-space">    </span>catch(e){ window.prompt('請手動複製連結：', url); }</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>// ===== PWA =====</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function makeIcon(size){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const c = document.createElement('canvas'); c.width = c.height = size;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const g = c.getContext('2d');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const grad = g.createLinearGradient(0, 0, size, size);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>grad.addColorStop(0, '#7b61ff'); grad.addColorStop(1, '#3a86ff');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>g.fillStyle = '#0b1020'; g.fillRect(0, 0, size, size);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>g.fillStyle = grad;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const r = size * 0.18, m = size * 0.1, s = size - m * 2;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>g.beginPath();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>g.moveTo(m + r, m); g.arcTo(m + s, m, m + s, m + s, r); g.arcTo(m + s, m + s, m, m + s, r);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>g.arcTo(m, m + s, m, m, r); g.arcTo(m, m, m + s, m, r); g.closePath(); g.fill();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';</p>
-<p class="p1"><span class="Apple-converted-space">    </span>g.font = `800 ${size * 0.3}px sans-serif`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>g.fillText('DP', size / 2, size * 0.42);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>g.font = `700 ${size * 0.17}px sans-serif`;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>g.fillText('Gbps', size / 2, size * 0.68);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>return c.toDataURL('image/png');</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p1"><span class="Apple-converted-space">  </span>let deferredPrompt = null;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function setupPWA(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const isHttp = /^https?:$/.test(location.protocol);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const icon192 = makeIcon(192), icon512 = makeIcon(512);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const at = document.createElement('link');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>at.rel = 'apple-touch-icon'; at.href = icon192; document.head.appendChild(at);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>if (!isHttp) return;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>const base = location.origin + location.pathname;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const manifest = {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>name:'DP / HDMI 頻寬計算機', short_name:'頻寬計算機', lang:'zh-Hant-TW',</p>
-<p class="p1"><span class="Apple-converted-space">      </span>start_url: base, scope: base.replace(/[^/]*$/, ''),</p>
-<p class="p1"><span class="Apple-converted-space">      </span>display:'standalone', orientation:'portrait',</p>
-<p class="p1"><span class="Apple-converted-space">      </span>background_color:'#0b1020', theme_color:'#0b1020',</p>
-<p class="p1"><span class="Apple-converted-space">      </span>icons:[</p>
-<p class="p1"><span class="Apple-converted-space">        </span>{src:icon192, sizes:'192x192', type:'image/png', purpose:'any'},</p>
-<p class="p1"><span class="Apple-converted-space">        </span>{src:icon512, sizes:'512x512', type:'image/png', purpose:'any'}</p>
-<p class="p1"><span class="Apple-converted-space">      </span>]</p>
-<p class="p1"><span class="Apple-converted-space">    </span>};</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const blob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const ml = document.createElement('link');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>ml.rel = 'manifest'; ml.href = URL.createObjectURL(blob); document.head.appendChild(ml);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>if ('serviceWorker' in navigator){</p>
-<p class="p1"><span class="Apple-converted-space">      </span>navigator.serviceWorker.register('./sw.js').catch(() =&gt; {});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p1"><span class="Apple-converted-space">    </span>window.addEventListener('beforeinstallprompt', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>e.preventDefault(); deferredPrompt = e;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>$('installBtn').style.display = 'block';</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('installBtn').addEventListener('click', async () =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (!deferredPrompt) return;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>deferredPrompt.prompt();</p>
-<p class="p1"><span class="Apple-converted-space">      </span>await deferredPrompt.userChoice;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>deferredPrompt = null; $('installBtn').style.display = 'none';</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>window.addEventListener('appinstalled', () =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>$('installBtn').style.display = 'none'; toast('✅ 已安裝到主畫面');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>// ===== 事件 =====</p>
-<p class="p1"><span class="Apple-converted-space">  </span>function bind(){</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('modeSeg').addEventListener('click', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-mode]'); if (!b) return; S.mode = b.dataset.mode; render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('rxGenSeg').addEventListener('click', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-gen]'); if (!b) return;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>S.rxGen = b.dataset.gen;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const r = RX[S.rxGen].rates; S.rxRate = r[r.length - 1].k;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('rxRates').addEventListener('click', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-rate]'); if (!b) return; S.rxRate = b.dataset.rate; render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('npSeg').addEventListener('click', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-np]'); if (!b) return; S.np = +b.dataset.np; render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>// 每個 Port</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const pOf = el =&gt; S.p[+el.closest('.pcard').dataset.pi];</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('portCards').addEventListener('click', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const b = e.target.closest('button[data-pf]'); if (!b) return;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const p = pOf(b), f = b.dataset.pf;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (f === 'hz') p.hz = +b.dataset.v; else p[f] = b.dataset.v;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('portCards').addEventListener('change', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const el = e.target.closest('select[data-pf="res"]'); if (!el) return;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const p = pOf(el); p.res = el.value;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (el.value !== 'custom'){</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const [w, h] = el.value.split('x').map(Number); p.w = w; p.h = h;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p1"><span class="Apple-converted-space">      </span>render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('portCards').addEventListener('input', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const el = e.target.closest('input[data-pf]'); if (!el) return;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const v = parseInt(el.value, 10); if (isNaN(v)) return;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const p = pOf(el), f = el.dataset.pf;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (f === 'w'){ if (v &gt;= 320) p.w = clamp(v, 320, 16384); else return; }</p>
-<p class="p1"><span class="Apple-converted-space">      </span>else if (f === 'h'){ if (v &gt;= 240) p.h = clamp(v, 240, 8640); else return; }</p>
-<p class="p1"><span class="Apple-converted-space">      </span>else { if (v &gt;= 24) p.hz = clamp(v, 24, 1000); else return; }</p>
-<p class="p1"><span class="Apple-converted-space">      </span>render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('portCards').addEventListener('focusout', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>if (e.target.matches &amp;&amp; e.target.matches('input[data-pf]')) renderPorts();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>// SST</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('presets').addEventListener('click', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const b = e.target.closest('.preset'); if (!b) return;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const p = PRESETS[b.dataset.i]; S.w = p.w; S.h = p.h; render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('hzChips').addEventListener('click', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-hz]'); if (!b) return; S.hz = +b.dataset.hz; render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('bpcSeg').addEventListener('click', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-bpc]'); if (!b) return; S.bpc = +b.dataset.bpc; render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('chromaSeg').addEventListener('click', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-ch]'); if (!b) return; S.chroma = b.dataset.ch; render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('ohSeg').addEventListener('click', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-oh]'); if (!b) return; S.oh = b.dataset.oh; render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('dscSeg').addEventListener('click', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const b = e.target.closest('[data-dsc]'); if (!b) return; S.dsc = b.dataset.dsc; render();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>const numInput = (id, key, min, max) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">      </span>$(id).addEventListener('input', e =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const v = parseInt(e.target.value, 10);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>if (!isNaN(v) &amp;&amp; v &gt;= min) { S[key] = clamp(v, min, max); render(); }</p>
-<p class="p1"><span class="Apple-converted-space">      </span>});</p>
-<p class="p1"><span class="Apple-converted-space">      </span>$(id).addEventListener('blur', () =&gt; { $(id).value = S[key]; });</p>
-<p class="p1"><span class="Apple-converted-space">    </span>};</p>
-<p class="p1"><span class="Apple-converted-space">    </span>numInput('w', 'w', 320, 16384);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>numInput('h', 'h', 240, 8640);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>numInput('hz', 'hz', 24, 1000);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('hzMinus').addEventListener('click', () =&gt; { S.hz = clamp(S.hz - 1, 24, 1000); render(); });</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('hzPlus').addEventListener('click',<span class="Apple-converted-space">  </span>() =&gt; { S.hz = clamp(S.hz + 1, 24, 1000); render(); });</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('hzRange').addEventListener('input', e =&gt; { S.hz = +e.target.value; render(); });</p>
-<p class="p1"><span class="Apple-converted-space">    </span>$('shareBtn').addEventListener('click', share);</p>
-<p class="p1"><span class="Apple-converted-space">  </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">  </span>loadFromURL();</p>
-<p class="p1"><span class="Apple-converted-space">  </span>buildControls(); bind(); render();</p>
-<p class="p1"><span class="Apple-converted-space">  </span>setupPWA();</p>
-<p class="p1">})();</p>
-<p class="p1">&lt;/script&gt;</p>
-<p class="p1">&lt;/body&gt;</p>
-<p class="p1">&lt;/html&gt;</p>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>DP / HDMI <span>頻寬計算機</span></h1>
+      <p class="subtitle">調整參數，即時判斷各介面版本是否足夠</p>
+    </div>
+    <button id="installBtn">⬇ 安裝</button>
+  </div>
+
+  <!-- 傳輸模式 -->
+  <section class="card">
+    <h2>傳輸模式 <small>SST / MST</small></h2>
+    <div class="seg" id="modeSeg"></div>
+    <p class="hint" id="modeHint"></p>
+  </section>
+
+  <!-- ===== MST 專用 ===== -->
+  <section class="card mst-only">
+    <h2>DP RX 規格 <small id="rxLabel"></small></h2>
+    <div class="seg" id="rxGenSeg"></div>
+    <div class="grid" id="rxRates" style="margin-top:10px"></div>
+    <p class="hint" id="rxHint"></p>
+  </section>
+
+  <section class="card mst-only">
+    <h2>RX Port 數 <small>MST 輸出埠</small></h2>
+    <div class="seg" id="npSeg"></div>
+  </section>
+
+  <div id="portCards" class="mst-only"></div>
+
+  <!-- ===== SST 專用 ===== -->
+  <section class="card sst-only">
+    <h2>解析度 <small id="resLabel"></small></h2>
+    <div class="grid g3" id="presets"></div>
+    <div class="row">
+      <div style="flex:1"><label class="lb" for="w">寬 (px)</label><input id="w" type="number" inputmode="numeric" min="320" max="16384"></div>
+      <span class="x">×</span>
+      <div style="flex:1"><label class="lb" for="h">高 (px)</label><input id="h" type="number" inputmode="numeric" min="240" max="8640"></div>
+    </div>
+  </section>
+
+  <section class="card sst-only">
+    <h2>更新率 <small>Hz</small></h2>
+    <div class="chips" id="hzChips"></div>
+    <div class="stepper">
+      <button id="hzMinus" aria-label="減少">−</button>
+      <input id="hz" type="number" inputmode="numeric" min="24" max="1000">
+      <button id="hzPlus" aria-label="增加">+</button>
+    </div>
+    <input id="hzRange" type="range" min="24" max="500" step="1">
+  </section>
+
+  <!-- 全域設定 -->
+  <section class="card">
+    <h2>色深 <small id="bpcNote">Bits per channel</small></h2>
+    <div class="seg" id="bpcSeg"></div>
+  </section>
+
+  <section class="card sst-only">
+    <h2>色彩格式 <small>Chroma subsampling</small></h2>
+    <div class="seg" id="chromaSeg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Overhead <small>消隱區間</small></h2>
+    <div class="seg" id="ohSeg"></div>
+    <p class="hint" id="ohHint"></p>
+  </section>
+
+  <section class="card">
+    <h2>DSC 壓縮比 <small>Display Stream Compression</small></h2>
+    <div class="seg" id="dscSeg"></div>
+    <p class="hint" id="dscHint"></p>
+  </section>
+
+  <section class="card sst-only">
+    <h2>Timing 明細 <small id="tMode"></small></h2>
+    <div class="tgrid" id="timing"></div>
+  </section>
+
+  <!-- 結果 -->
+  <section class="card sst-only">
+    <h2>支援度判定</h2>
+    <div class="res" id="results"></div>
+  </section>
+
+  <section class="card mst-only">
+    <h2>MST 頻寬判定 <small id="mstLabel"></small></h2>
+    <div class="res" id="mstResults"></div>
+  </section>
+
+  <div class="legend">
+    <span><b class="ok">●</b> 原生支援</span>
+    <span><b class="warn">●</b> 需開啟 DSC</span>
+    <span><b class="bad">●</b> 超過上限</span>
+  </div>
+
+  <p class="foot">
+    ※ 介面上限採「有效頻寬」（已扣除編碼開銷）。MST 以 Time Slot 估算：8b/10b 可用 63 slots、128b/132b（UHBR）可用 64 slots，
+    每個 Slot 約為有效頻寬的 1/64，並含 0.6% PBN 餘裕。實際相容性仍取決於顯示器、顯卡、Hub、線材與 EDID 實作。
+  </p>
+</div>
+
+<div class="dock">
+  <div class="dock-in">
+    <div class="dock-top">
+      <div class="big"><span id="reqBig">0.00</span><small>Gbps</small></div>
+      <div class="dock-sub"><div id="dockMode"></div><div id="dockRes"></div></div>
+      <button id="shareBtn" aria-label="分享連結">🔗</button>
+    </div>
+    <div class="dots" id="dots"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ===== 設定資料 =====
+  const PRESETS = [
+    {n:'1080p', w:1920, h:1080, s:'1920×1080'},
+    {n:'2K 1440p', w:2560, h:1440, s:'2560×1440'},
+    {n:'4K 2160p', w:3840, h:2160, s:'3840×2160'},
+    {n:'5K', w:5120, h:2880, s:'5120×2880'},
+    {n:'8K', w:7680, h:4320, s:'7680×4320'},
+    {n:'帶魚屏', w:3440, h:1440, s:'3440×1440'},
+  ];
+  const HZ_LIST = [60,120,144,165,240,360];
+  const PORT_HZ = [30,60,120,144,240,480];
+  const BPC = [8,10,12];
+  const CHROMA = [
+    {k:'444', t:'RGB / 4:4:4', s:'4:4:4', f:1},
+    {k:'422', t:'4:2:2', s:'4:2:2', f:0.6667},
+    {k:'420', t:'4:2:0', s:'4:2:0', f:0.5},
+  ];
+  const OH = [{k:'none', t:'不計'},{k:'cvt', t:'CVT-R2'},{k:'safe', t:'保守 +10%'}];
+  const OH_HINT = {
+    none:'僅計算有效像素資料，不含消隱區間。',
+    cvt:'依 CVT-R2（Reduced Blanking v2）估算：水平消隱 80 像素、垂直消隱 ≥ 460 µs。',
+    safe:'水平總像素放大 10%，適合保守評估。'
+  };
+  const DSC_OPTS = [{k:'3', v:3, t:'3:1'},{k:'2.4', v:2.4, t:'2.4:1'}];
+  const DSC_HINT = {
+    '3':'3:1 為多數規格標示的最高壓縮比（約 8 bpp 目標）。',
+    '2.4':'2.4:1 較保守，畫質較佳，但可涵蓋的情境較少。'
+  };
+  const LINKS = [
+    {g:'HDMI', id:'hdmi14', name:'HDMI 1.4',        short:'H1.4', max:8.16,  dsc:false},
+    {g:'HDMI', id:'hdmi20', name:'HDMI 2.0',        short:'H2.0', max:14.4,  dsc:false},
+    {g:'HDMI', id:'frl3',   name:'HDMI 2.1 (FRL3)', short:'FRL3', max:21.33, dsc:true},
+    {g:'HDMI', id:'frl4',   name:'HDMI 2.1 (FRL4)', short:'FRL4', max:28.44, dsc:true},
+    {g:'HDMI', id:'frl5',   name:'HDMI 2.1 (FRL5)', short:'FRL5', max:35.56, dsc:true},
+    {g:'HDMI', id:'frl6',   name:'HDMI 2.1 (FRL6)', short:'FRL6', max:42.67, dsc:true},
+    {g:'DisplayPort', id:'dp12', name:'DisplayPort 1.2 (HBR2)', short:'DP1.2', max:17.28, dsc:false},
+    {g:'DisplayPort', id:'dp14', name:'DisplayPort 1.4 (HBR3)', short:'DP1.4', max:25.92, dsc:true},
+    {g:'DisplayPort', id:'u10',  name:'DisplayPort 2.1 (UHBR10)',   short:'U10',   max:38.69, dsc:true},
+    {g:'DisplayPort', id:'u135', name:'DisplayPort 2.1 (UHBR13.5)', short:'U13.5', max:52.22, dsc:true},
+    {g:'DisplayPort', id:'u20',  name:'DisplayPort 2.1 (UHBR20)',   short:'U20',   max:77.37, dsc:true},
+  ];
+
+  // ----- MST 資料 -----
+  // 有效頻寬：8b/10b = 原始速率 ×4 lane ×0.8；UHBR 沿用規格表數值
+  const RX = {
+    dp14:{t:'DP 1.4', enc:'8b/10b', slots:63, rates:[
+      {k:'rbr',  t:'RBR',  s:'1.62G ×4', bw:5.184},
+      {k:'hbr',  t:'HBR',  s:'2.7G ×4',  bw:8.64},
+      {k:'hbr2', t:'HBR2', s:'5.4G ×4',  bw:17.28},
+      {k:'hbr3', t:'HBR3', s:'8.1G ×4',  bw:25.92},
+    ]},
+    dp21:{t:'DP 2.1', enc:'128b/132b', slots:64, rates:[
+      {k:'u10',  t:'UHBR10',   s:'10G ×4',   bw:38.69},
+      {k:'u135', t:'UHBR13.5', s:'13.5G ×4', bw:52.22},
+      {k:'u20',  t:'UHBR20',   s:'20G ×4',   bw:77.37},
+    ]},
+  };
+  const OUTS = [
+    {k:'dp14', t:'DP1.4',        cap:25.92, dsc:true,  n:'HBR3'},
+    {k:'dp21', t:'DP2.1',        cap:77.37, dsc:true,  n:'UHBR20'},
+    {k:'tmds', t:'HDMI2.1 TMDS', cap:14.4,  dsc:false, n:'TMDS 18G'},
+    {k:'frl',  t:'HDMI2.1 FRL',  cap:42.67, dsc:true,  n:'FRL6'},
+  ];
+  const PRES = [
+    ['1280x720',  '720p · 1280×720'],
+    ['1920x1080', '1080p · 1920×1080'],
+    ['2560x1080', 'UW-FHD · 2560×1080'],
+    ['2560x1440', '2K 1440p · 2560×1440'],
+    ['3440x1440', 'UWQHD · 3440×1440'],
+    ['3840x1600', 'UW4K · 3840×1600'],
+    ['3840x2160', '4K 2160p · 3840×2160'],
+    ['5120x1440', 'DQHD · 5120×1440'],
+    ['5120x2160', '5K2K · 5120×2160'],
+    ['5120x2880', '5K · 5120×2880'],
+    ['7680x4320', '8K · 7680×4320'],
+    ['custom',    '自訂解析度…'],
+  ];
+  const PBN_MARGIN = 1.006;
+
+  // ===== 狀態 =====
+  const defPort = () => ({out:'dp14', res:'1920x1080', w:1920, h:1080, hz:60, ch:'444'});
+  const S = {
+    mode:'sst',
+    w:3840, h:2160, hz:60, bpc:8, chroma:'444', oh:'cvt', dsc:'3',
+    rxGen:'dp14', rxRate:'hbr3', np:2,
+    p:[defPort(), defPort(), defPort(), defPort()]
+  };
+  const $ = id => document.getElementById(id);
+  const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+  const dscRatio = () => DSC_OPTS.find(o => o.k === S.dsc).v;
+  const dscText  = () => DSC_OPTS.find(o => o.k === S.dsc).t;
+  const chroma = k => CHROMA.find(c => c.k === k);
+  const resKey = (w,h) => { const k = w + 'x' + h; return PRES.some(p => p[0] === k) ? k : 'custom'; };
+  const curRate = () => {
+    const rx = RX[S.rxGen];
+    return rx.rates.find(r => r.k === S.rxRate) || rx.rates[rx.rates.length - 1];
+  };
+
+  // ===== Timing / 計算 =====
+  function timing(w, h, hz){
+    if (S.oh === 'none') return {ht:w, vt:h, hb:0, vb:0, mode:'無消隱'};
+    if (S.oh === 'safe'){
+      const ht = Math.round(w * 1.10);
+      return {ht, vt:h, hb:ht - w, vb:0, mode:'保守 +10%'};
+    }
+    const hb = 80, tBlank = 460e-6;
+    const lineT = (1 / hz - tBlank) / h;
+    let vb;
+    if (lineT <= 0) vb = Math.ceil(h * 0.1);
+    else vb = Math.min(h, Math.max(Math.ceil(tBlank / lineT), 1 + 8 + 6));
+    return {ht:w + hb, vt:h + vb, hb, vb, mode:'CVT-R2'};
+  }
+  function calc(w, h, hz, ch){
+    const base = w * h * hz * (S.bpc * 3) * chroma(ch).f / 1e9;
+    const t = timing(w, h, hz);
+    const of = (t.ht * t.vt) / (w * h);
+    return {base, of, req: base * of, t};
+  }
+  function judge(link, req){
+    if (req <= link.max) return {st:'ok', tag:'原生支援', need:1};
+    const need = req / link.max;
+    if (link.dsc && need <= dscRatio()) return {st:'warn', tag:'需開啟 DSC', need};
+    return {st:'bad', tag:'超過上限', need};
+  }
+  const worst = arr => arr.includes('bad') ? 'bad' : arr.includes('warn') ? 'warn' : 'ok';
+  const TAG = {ok:'原生支援', warn:'需開啟 DSC', bad:'超過上限'};
+
+  // ----- MST 計算 -----
+  function mstCalc(){
+    const rx = RX[S.rxGen], rate = curRate();
+    const slotBw = rate.bw / 64;           // 每個 Time Slot 的有效頻寬 (Gbps)
+    const ratio = dscRatio();
+    const toSlots = g => Math.max(1, Math.ceil(g * PBN_MARGIN / slotBw - 1e-9));
+    const ports = S.p.slice(0, S.np).map((p, i) => {
+      const o = OUTS.find(x => x.k === p.out);
+      const c = calc(p.w, p.h, p.hz, p.ch);
+      let st, load;
+      if (c.req <= o.cap){ st = 'ok'; load = c.req; }
+      else if (o.dsc && c.req / ratio <= o.cap){ st = 'warn'; load = c.req / ratio; }
+      else { st = 'bad'; load = c.req; }
+      return {i, p, o, c, st, load,
+        slots: toSlots(load),
+        slotsDsc: toSlots(o.dsc ? c.req / ratio : c.req)};
+    });
+    const used = ports.reduce((a, x) => a + x.slots, 0);
+    const usedDsc = ports.reduce((a, x) => a + x.slotsDsc, 0);
+    const avail = rx.slots;
+    let linkSt, linkTag;
+    if (used <= avail){ linkSt = 'ok'; linkTag = 'Slots 足夠'; }
+    else if (usedDsc <= avail){ linkSt = 'warn'; linkTag = '需全部啟用 DSC'; }
+    else { linkSt = 'bad'; linkTag = 'Slots 不足'; }
+    const total = ports.reduce((a, x) => a + x.load, 0);
+    return {rx, rate, slotBw, ports, used, usedDsc, avail, linkSt, linkTag, total};
+  }
+
+  // ===== 建立控制項 =====
+  function buildControls(){
+    $('modeSeg').innerHTML =
+      `<button data-mode="sst">SST 單一串流</button><button data-mode="mst">MST 多串流</button>`;
+    $('rxGenSeg').innerHTML = Object.keys(RX).map(k => `<button data-gen="${k}">${RX[k].t}</button>`).join('');
+    $('npSeg').innerHTML = [1,2,3,4].map(n => `<button data-np="${n}">${n} Port${n > 1 ? 's' : ''}</button>`).join('');
+
+    $('presets').innerHTML = PRESETS.map((p,i) =>
+      `<button class="preset" data-i="${i}"><b>${p.n}</b><i>${p.s}</i></button>`).join('');
+    $('hzChips').innerHTML = HZ_LIST.map(v => `<button class="chip" data-hz="${v}">${v}</button>`).join('');
+    $('bpcSeg').innerHTML = BPC.map(v => `<button data-bpc="${v}">${v}-bit</button>`).join('');
+    $('chromaSeg').innerHTML = CHROMA.map(c => `<button data-ch="${c.k}">${c.t}</button>`).join('');
+    $('ohSeg').innerHTML = OH.map(o => `<button data-oh="${o.k}">${o.t}</button>`).join('');
+    $('dscSeg').innerHTML = DSC_OPTS.map(o => `<button data-dsc="${o.k}">${o.t}</button>`).join('');
+
+    // 每個 Port 的設定卡
+    let pc = '';
+    for (let i = 0; i < 4; i++){
+      pc += `
+      <section class="card pcard" id="pc${i}" data-pi="${i}">
+        <h2>Port ${i + 1} <small id="pl${i}"></small></h2>
+        <label class="lb">Output Spec</label>
+        <div class="grid g2">${OUTS.map(o =>
+          `<button data-pf="out" data-v="${o.k}">${o.t}</button>`).join('')}</div>
+        <label class="lb" for="pres${i}">Resolution</label>
+        <select id="pres${i}" data-pf="res">${PRES.map(r =>
+          `<option value="${r[0]}">${r[1]}</option>`).join('')}</select>
+        <div class="row" id="pcust${i}">
+          <div style="flex:1"><label class="lb" for="pw${i}">寬 (px)</label>
+            <input id="pw${i}" data-pf="w" type="number" inputmode="numeric" min="320" max="16384"></div>
+          <span class="x">×</span>
+          <div style="flex:1"><label class="lb" for="ph${i}">高 (px)</label>
+            <input id="ph${i}" data-pf="h" type="number" inputmode="numeric" min="240" max="8640"></div>
+        </div>
+        <label class="lb">Refresh Rate (Hz)</label>
+        <div class="grid g3">${PORT_HZ.map(v =>
+          `<button data-pf="hz" data-v="${v}">${v} Hz</button>`).join('')}</div>
+        <div style="margin-top:8px"><label class="lb" for="phz${i}">自訂更新率 (Hz)</label>
+          <input id="phz${i}" data-pf="hzin" type="number" inputmode="numeric" min="24" max="1000"></div>
+        <label class="lb">Color Space</label>
+        <div class="seg">${CHROMA.map(c =>
+          `<button data-pf="ch" data-v="${c.k}">${c.s}</button>`).join('')}</div>
+      </section>`;
+    }
+    $('portCards').innerHTML = pc;
+
+    let html = '', last = '';
+    LINKS.forEach(l => {
+      if (l.g !== last){ html += `<div class="grp">${l.g.toUpperCase()}</div>`; last = l.g; }
+      html += `
+      <div class="item" id="r_${l.id}">
+        <div class="top"><span class="lamp"></span><span class="name">${l.name}</span><span class="tag"></span></div>
+        <div class="bar"><div></div></div>
+        <div class="meta"><span class="m1"></span><span class="m2"></span></div>
+      </div>`;
+    });
+    $('results').innerHTML = html;
+  }
+
+  const setDots = arr => {
+    $('dots').innerHTML = arr.map(d => `<div class="dot"><i class="${d.st}"></i>${d.s}</div>`).join('');
+  };
+
+  // ===== 更新畫面 =====
+  function render(){
+    document.body.classList.toggle('mst', S.mode === 'mst');
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+    $('modeHint').textContent = S.mode === 'sst'
+      ? 'SST：單一顯示器，一條連結傳一路影像。'
+      : 'MST：一條 DP 連結（RX）以 Time Slot 分給多個輸出 Port。';
+
+    document.querySelectorAll('[data-bpc]').forEach(b => b.classList.toggle('on', +b.dataset.bpc === S.bpc));
+    document.querySelectorAll('[data-oh]').forEach(b => b.classList.toggle('on', b.dataset.oh === S.oh));
+    document.querySelectorAll('[data-dsc]').forEach(b => b.classList.toggle('on', b.dataset.dsc === S.dsc));
+    $('ohHint').textContent = OH_HINT[S.oh];
+    $('dscHint').textContent = DSC_HINT[S.dsc];
+    $('bpcNote').textContent = S.mode === 'mst' ? '套用至所有 Port' : 'Bits per channel';
+
+    if (S.mode === 'mst') renderMST(); else renderSST();
+    scheduleURLSync();
+  }
+
+  function renderSST(){
+    if (document.activeElement !== $('w'))  $('w').value  = S.w;
+    if (document.activeElement !== $('h'))  $('h').value  = S.h;
+    if (document.activeElement !== $('hz')) $('hz').value = S.hz;
+    $('hzRange').value = clamp(S.hz, 24, 500);
+
+    document.querySelectorAll('.preset').forEach(b => {
+      const p = PRESETS[b.dataset.i];
+      b.classList.toggle('on', p.w === S.w && p.h === S.h);
+    });
+    document.querySelectorAll('[data-hz]').forEach(b => b.classList.toggle('on', +b.dataset.hz === S.hz));
+    document.querySelectorAll('#chromaSeg [data-ch]').forEach(b => b.classList.toggle('on', b.dataset.ch === S.chroma));
+
+    $('resLabel').textContent = `${S.w}×${S.h} @ ${S.hz}Hz · ${(S.w * S.h / 1e6).toFixed(2)} MP`;
+
+    const {base, of, req, t} = calc(S.w, S.h, S.hz, S.chroma);
+    $('reqBig').textContent = req.toFixed(2);
+    $('dockMode').textContent = `${S.bpc}-bit · ${chroma(S.chroma).t} · DSC ${dscText()}`;
+    $('dockRes').textContent = `基礎 ${base.toFixed(2)} × ${of.toFixed(3)}`;
+
+    const pclk = t.ht * t.vt * S.hz / 1e6;
+    const lineK = t.vt * S.hz / 1e3;
+    $('tMode').textContent = t.mode;
+    $('timing').innerHTML = `
+      <div class="tcell"><span>Htotal (px)</span><b>${t.ht}</b></div>
+      <div class="tcell"><span>Vtotal (lines)</span><b>${t.vt}</b></div>
+      <div class="tcell"><span>H Blank (px)</span><b>${t.hb}</b></div>
+      <div class="tcell"><span>V Blank (lines)</span><b>${t.vb}</b></div>
+      <div class="tcell"><span>行頻 (kHz)</span><b>${lineK.toFixed(2)}</b></div>
+      <div class="tcell"><span>消隱係數</span><b>×${of.toFixed(4)}</b></div>
+      <div class="tcell wide"><span>Pixel Clock</span><b>${pclk.toFixed(2)} MHz</b></div>`;
+
+    const ratio = dscRatio();
+    const dots = [];
+    LINKS.forEach(l => {
+      const r = judge(l, req);
+      const el = $('r_' + l.id);
+      const pct = Math.min(100, req / l.max * 100);
+      el.querySelector('.lamp').className = 'lamp ' + r.st;
+      const tag = el.querySelector('.tag');
+      tag.className = 'tag ' + r.st; tag.textContent = r.tag;
+      const bar = el.querySelector('.bar > div');
+      bar.className = r.st; bar.style.width = pct.toFixed(1) + '%';
+      el.querySelector('.m1').textContent = `上限 ${l.max} Gbps · 使用率 ${(req / l.max * 100).toFixed(0)}%`;
+      el.querySelector('.m2').textContent =
+        r.st === 'ok'   ? `餘裕 ${(l.max - req).toFixed(2)} Gbps` :
+        r.st === 'warn' ? `需壓縮 ≥ ${r.need.toFixed(2)}:1，${dscText()} 後約 ${(req / ratio).toFixed(2)} Gbps` :
+        (l.dsc ? `${dscText()} DSC 後仍需 ${(req / ratio).toFixed(2)} Gbps` :
+                 `不支援 DSC，缺口 ${(req - l.max).toFixed(2)} Gbps`);
+      dots.push({s:l.short, st:r.st});
+    });
+    setDots(dots);
+  }
+
+  function renderMST(){
+    const rx = RX[S.rxGen];
+    if (!rx.rates.some(r => r.k === S.rxRate)) S.rxRate = rx.rates[rx.rates.length - 1].k;
+
+    document.querySelectorAll('[data-gen]').forEach(b => b.classList.toggle('on', b.dataset.gen === S.rxGen));
+    document.querySelectorAll('[data-np]').forEach(b => b.classList.toggle('on', +b.dataset.np === S.np));
+    $('rxRates').style.gridTemplateColumns = `repeat(${rx.rates.length > 3 ? 4 : 3},1fr)`;
+    $('rxRates').innerHTML = rx.rates.map(r =>
+      `<button class="rate ${r.k === S.rxRate ? 'on' : ''}" data-rate="${r.k}"><b>${r.t}</b><i>${r.s}</i></button>`).join('');
+
+    renderPorts();
+
+    const m = mstCalc();
+    $('rxLabel').textContent = `${rx.t} · ${m.rate.t}`;
+    $('rxHint').textContent =
+      `${rx.enc} · 有效頻寬 ${m.rate.bw} Gbps · 可用 ${rx.slots} slots · 每 slot 約 ${m.slotBw.toFixed(3)} Gbps`;
+    $('mstLabel').textContent = `${S.np} Port${S.np > 1 ? 's' : ''}`;
+
+    // 結果
+    const linkPct = Math.min(100, m.used / m.avail * 100);
+    let html = `
+      <div class="item">
+        <div class="top"><span class="lamp ${m.linkSt}"></span>
+          <span class="name">RX 連結 · ${m.rx.t} ${m.rate.t}</span>
+          <span class="tag ${m.linkSt}">${m.linkTag}</span></div>
+        <div class="bar"><div class="${m.linkSt}" style="width:${linkPct.toFixed(1)}%"></div></div>
+        <div class="meta">
+          <span>Slots ${m.used} / ${m.avail}（${(m.used / m.avail * 100).toFixed(0)}%）</span>
+          <span>${
+            m.linkSt === 'ok'   ? `剩餘 ${m.avail - m.used} slots` :
+            m.linkSt === 'warn' ? `全部 DSC ${dscText()} 後需 ${m.usedDsc} slots` :
+                                  `缺 ${m.used - m.avail} slots（全 DSC 仍需 ${m.usedDsc}）`}</span>
+        </div>
+      </div>`;
+    m.ports.forEach(x => {
+      const pct = Math.min(100, x.c.req / x.o.cap * 100);
+      html += `
+      <div class="item">
+        <div class="top"><span class="lamp ${x.st}"></span>
+          <span class="name">Port ${x.i + 1} · ${x.o.t}</span>
+          <span class="tag ${x.st}">${TAG[x.st]}</span></div>
+        <div class="sub">${x.p.w}×${x.p.h} @ ${x.p.hz}Hz · ${chroma(x.p.ch).s} · ${S.bpc}-bit</div>
+        <div class="bar"><div class="${x.st}" style="width:${pct.toFixed(1)}%"></div></div>
+        <div class="meta">
+          <span>需 ${x.c.req.toFixed(2)} / 輸出上限 ${x.o.cap} Gbps（${x.o.n}）</span>
+          <span>${x.slots} slots${x.st === 'warn' ? ` · DSC ${dscText()} 後 ${x.load.toFixed(2)} Gbps` :
+                 x.st === 'bad' ? (x.o.dsc ? ' · DSC 後仍超過' : ' · 不支援 DSC') : ''}</span>
+        </div>
+      </div>`;
+    });
+    $('mstResults').innerHTML = html;
+
+    $('reqBig').textContent = m.total.toFixed(2);
+    $('dockMode').textContent = `${m.rx.t} ${m.rate.t} · ${S.np} Port${S.np > 1 ? 's' : ''}`;
+    $('dockRes').textContent = `Slots ${m.used}/${m.avail} · ${S.bpc}-bit`;
+    setDots([{s:'RX', st:m.linkSt}, ...m.ports.map(x => ({s:'P' + (x.i + 1), st:x.st}))]);
+  }
+
+  function renderPorts(){
+    S.p.forEach((p, i) => {
+      const card = $('pc' + i);
+      card.style.display = i < S.np ? '' : 'none';
+      card.querySelectorAll('[data-pf="out"]').forEach(b => b.classList.toggle('on', b.dataset.v === p.out));
+      card.querySelectorAll('[data-pf="hz"]').forEach(b => b.classList.toggle('on', +b.dataset.v === p.hz));
+      card.querySelectorAll('[data-pf="ch"]').forEach(b => b.classList.toggle('on', b.dataset.v === p.ch));
+      $('pres' + i).value = p.res;
+      $('pcust' + i).style.display = p.res === 'custom' ? '' : 'none';
+      if (document.activeElement !== $('pw' + i))  $('pw' + i).value  = p.w;
+      if (document.activeElement !== $('ph' + i))  $('ph' + i).value  = p.h;
+      if (document.activeElement !== $('phz' + i)) $('phz' + i).value = p.hz;
+      $('pl' + i).textContent = `${p.w}×${p.h} @ ${p.hz}Hz`;
+    });
+  }
+
+  // ===== 分享連結 / URL 同步 =====
+  function buildURL(){
+    const u = new URL(location.href);
+    u.hash = '';
+    const q = {
+      m:S.mode, w:S.w, h:S.h, hz:S.hz, bpc:S.bpc, ch:S.chroma, oh:S.oh, dsc:S.dsc,
+      rx:S.rxGen, rr:S.rxRate, np:S.np
+    };
+    S.p.forEach((p, i) => { q['p' + (i + 1)] = [p.out, p.w, p.h, p.hz, p.ch].join('.'); });
+    u.search = new URLSearchParams(q).toString();
+    return u.toString();
+  }
+  let urlTimer = null;
+  function scheduleURLSync(){
+    clearTimeout(urlTimer);
+    urlTimer = setTimeout(() => {
+      try { history.replaceState(null, '', buildURL()); } catch(e) {}
+    }, 300);
+  }
+  function loadFromURL(){
+    const q = new URLSearchParams(location.search);
+    const num = (k, min, max) => {
+      const v = parseInt(q.get(k), 10);
+      return isNaN(v) ? null : clamp(v, min, max);
+    };
+    const w = num('w', 320, 16384), h = num('h', 240, 8640), hz = num('hz', 24, 1000);
+    if (w !== null) S.w = w;
+    if (h !== null) S.h = h;
+    if (hz !== null) S.hz = hz;
+    const bpc = num('bpc', 8, 12);
+    if (bpc !== null && BPC.includes(bpc)) S.bpc = bpc;
+    if (CHROMA.some(c => c.k === q.get('ch'))) S.chroma = q.get('ch');
+    if (OH.some(o => o.k === q.get('oh'))) S.oh = q.get('oh');
+    if (DSC_OPTS.some(o => o.k === q.get('dsc'))) S.dsc = q.get('dsc');
+    if (q.get('m') === 'mst' || q.get('m') === 'sst') S.mode = q.get('m');
+    if (RX[q.get('rx')]) S.rxGen = q.get('rx');
+    if (RX[S.rxGen].rates.some(r => r.k === q.get('rr'))) S.rxRate = q.get('rr');
+    const np = num('np', 1, 4); if (np !== null) S.np = np;
+    for (let i = 0; i < 4; i++){
+      const v = q.get('p' + (i + 1)); if (!v) continue;
+      const [out, pw, ph, phz, pch] = v.split('.');
+      const p = S.p[i];
+      if (OUTS.some(o => o.k === out)) p.out = out;
+      const W = parseInt(pw, 10), H = parseInt(ph, 10), Z = parseInt(phz, 10);
+      if (!isNaN(W)) p.w = clamp(W, 320, 16384);
+      if (!isNaN(H)) p.h = clamp(H, 240, 8640);
+      if (!isNaN(Z)) p.hz = clamp(Z, 24, 1000);
+      if (CHROMA.some(c => c.k === pch)) p.ch = pch;
+      p.res = resKey(p.w, p.h);
+    }
+    if (!RX[S.rxGen].rates.some(r => r.k === S.rxRate)){
+      const r = RX[S.rxGen].rates; S.rxRate = r[r.length - 1].k;
+    }
+  }
+  let toastTimer = null;
+  function toast(msg){
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  async function share(){
+    const url = buildURL();
+    let text;
+    if (S.mode === 'mst'){
+      const m = mstCalc();
+      text = `MST ${m.rx.t} ${m.rate.t} · ${S.np} Ports · Slots ${m.used}/${m.avail}`;
+    } else {
+      const {req} = calc(S.w, S.h, S.hz, S.chroma);
+      text = `${S.w}×${S.h}@${S.hz}Hz ${S.bpc}-bit 需 ${req.toFixed(2)} Gbps`;
+    }
+    if (navigator.share){
+      try { await navigator.share({title:'DP / HDMI 頻寬計算機', text, url}); return; }
+      catch(e){ if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); toast('✅ 連結已複製'); }
+    catch(e){ window.prompt('請手動複製連結：', url); }
+  }
+
+  // ===== PWA =====
+  function makeIcon(size){
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, '#7b61ff'); grad.addColorStop(1, '#3a86ff');
+    g.fillStyle = '#0b1020'; g.fillRect(0, 0, size, size);
+    g.fillStyle = grad;
+    const r = size * 0.18, m = size * 0.1, s = size - m * 2;
+    g.beginPath();
+    g.moveTo(m + r, m); g.arcTo(m + s, m, m + s, m + s, r); g.arcTo(m + s, m + s, m, m + s, r);
+    g.arcTo(m, m + s, m, m, r); g.arcTo(m, m, m + s, m, r); g.closePath(); g.fill();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${size * 0.3}px sans-serif`;
+    g.fillText('DP', size / 2, size * 0.42);
+    g.font = `700 ${size * 0.17}px sans-serif`;
+    g.fillText('Gbps', size / 2, size * 0.68);
+    return c.toDataURL('image/png');
+  }
+  let deferredPrompt = null;
+  function setupPWA(){
+    const isHttp = /^https?:$/.test(location.protocol);
+    const icon192 = makeIcon(192), icon512 = makeIcon(512);
+    const at = document.createElement('link');
+    at.rel = 'apple-touch-icon'; at.href = icon192; document.head.appendChild(at);
+    if (!isHttp) return;
+
+    const base = location.origin + location.pathname;
+    const manifest = {
+      name:'DP / HDMI 頻寬計算機', short_name:'頻寬計算機', lang:'zh-Hant-TW',
+      start_url: base, scope: base.replace(/[^/]*$/, ''),
+      display:'standalone', orientation:'portrait',
+      background_color:'#0b1020', theme_color:'#0b1020',
+      icons:[
+        {src:icon192, sizes:'192x192', type:'image/png', purpose:'any'},
+        {src:icon512, sizes:'512x512', type:'image/png', purpose:'any'}
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});
+    const ml = document.createElement('link');
+    ml.rel = 'manifest'; ml.href = URL.createObjectURL(blob); document.head.appendChild(ml);
+
+    if ('serviceWorker' in navigator){
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault(); deferredPrompt = e;
+      $('installBtn').style.display = 'block';
+    });
+    $('installBtn').addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null; $('installBtn').style.display = 'none';
+    });
+    window.addEventListener('appinstalled', () => {
+      $('installBtn').style.display = 'none'; toast('✅ 已安裝到主畫面');
+    });
+  }
+
+  // ===== 事件 =====
+  function bind(){
+    $('modeSeg').addEventListener('click', e => {
+      const b = e.target.closest('[data-mode]'); if (!b) return; S.mode = b.dataset.mode; render();
+    });
+    $('rxGenSeg').addEventListener('click', e => {
+      const b = e.target.closest('[data-gen]'); if (!b) return;
+      S.rxGen = b.dataset.gen;
+      const r = RX[S.rxGen].rates; S.rxRate = r[r.length - 1].k;
+      render();
+    });
+    $('rxRates').addEventListener('click', e => {
+      const b = e.target.closest('[data-rate]'); if (!b) return; S.rxRate = b.dataset.rate; render();
+    });
+    $('npSeg').addEventListener('click', e => {
+      const b = e.target.closest('[data-np]'); if (!b) return; S.np = +b.dataset.np; render();
+    });
+
+    // 每個 Port
+    const pOf = el => S.p[+el.closest('.pcard').dataset.pi];
+    $('portCards').addEventListener('click', e => {
+      const b = e.target.closest('button[data-pf]'); if (!b) return;
+      const p = pOf(b), f = b.dataset.pf;
+      if (f === 'hz') p.hz = +b.dataset.v; else p[f] = b.dataset.v;
+      render();
+    });
+    $('portCards').addEventListener('change', e => {
+      const el = e.target.closest('select[data-pf="res"]'); if (!el) return;
+      const p = pOf(el); p.res = el.value;
+      if (el.value !== 'custom'){
+        const [w, h] = el.value.split('x').map(Number); p.w = w; p.h = h;
+      }
+      render();
+    });
+    $('portCards').addEventListener('input', e => {
+      const el = e.target.closest('input[data-pf]'); if (!el) return;
+      const v = parseInt(el.value, 10); if (isNaN(v)) return;
+      const p = pOf(el), f = el.dataset.pf;
+      if (f === 'w'){ if (v >= 320) p.w = clamp(v, 320, 16384); else return; }
+      else if (f === 'h'){ if (v >= 240) p.h = clamp(v, 240, 8640); else return; }
+      else { if (v >= 24) p.hz = clamp(v, 24, 1000); else return; }
+      render();
+    });
+    $('portCards').addEventListener('focusout', e => {
+      if (e.target.matches && e.target.matches('input[data-pf]')) renderPorts();
+    });
+
+    // SST
+    $('presets').addEventListener('click', e => {
+      const b = e.target.closest('.preset'); if (!b) return;
+      const p = PRESETS[b.dataset.i]; S.w = p.w; S.h = p.h; render();
+    });
+    $('hzChips').addEventListener('click', e => {
+      const b = e.target.closest('[data-hz]'); if (!b) return; S.hz = +b.dataset.hz; render();
+    });
+    $('bpcSeg').addEventListener('click', e => {
+      const b = e.target.closest('[data-bpc]'); if (!b) return; S.bpc = +b.dataset.bpc; render();
+    });
+    $('chromaSeg').addEventListener('click', e => {
+      const b = e.target.closest('[data-ch]'); if (!b) return; S.chroma = b.dataset.ch; render();
+    });
+    $('ohSeg').addEventListener('click', e => {
+      const b = e.target.closest('[data-oh]'); if (!b) return; S.oh = b.dataset.oh; render();
+    });
+    $('dscSeg').addEventListener('click', e => {
+      const b = e.target.closest('[data-dsc]'); if (!b) return; S.dsc = b.dataset.dsc; render();
+    });
+
+    const numInput = (id, key, min, max) => {
+      $(id).addEventListener('input', e => {
+        const v = parseInt(e.target.value, 10);
+        if (!isNaN(v) && v >= min) { S[key] = clamp(v, min, max); render(); }
+      });
+      $(id).addEventListener('blur', () => { $(id).value = S[key]; });
+    };
+    numInput('w', 'w', 320, 16384);
+    numInput('h', 'h', 240, 8640);
+    numInput('hz', 'hz', 24, 1000);
+
+    $('hzMinus').addEventListener('click', () => { S.hz = clamp(S.hz - 1, 24, 1000); render(); });
+    $('hzPlus').addEventListener('click',  () => { S.hz = clamp(S.hz + 1, 24, 1000); render(); });
+    $('hzRange').addEventListener('input', e => { S.hz = +e.target.value; render(); });
+    $('shareBtn').addEventListener('click', share);
+  }
+
+  loadFromURL();
+  buildControls(); bind(); render();
+  setupPWA();
+})();
+</script>
 </body>
 </html>
