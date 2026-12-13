@@ -45,9 +45,13 @@
   .rate b{display:block;font-size:13px}
   .row{display:flex;gap:8px;align-items:center;margin-top:10px}
   .row .x{color:var(--sub);padding-top:18px}
+  .pcrow{display:flex;gap:8px;align-items:center}
+  .pcrow input{flex:1}
+  .pcrow button{min-width:72px}
   input[type=number],select{width:100%;min-height:46px;font-size:16px;color:var(--text);background:#0e1427;
     border:1px solid var(--line);border-radius:12px;padding:0 12px;outline:none}
   input[type=number]{text-align:center}
+  input.custom{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
   select{appearance:none;-webkit-appearance:none}
   input[type=number]:focus,select:focus{border-color:var(--accent)}
   label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
@@ -62,7 +66,7 @@
   .seg button.on{background:linear-gradient(135deg,var(--accent2),#3a86ff)}
   .hint{font-size:12px;color:var(--sub);margin:8px 2px 0}
   .pcard{border-left:3px solid var(--accent2)}
-  .faded{opacity:.5}              /* 僅變淡，仍可點選 */
+  .faded{opacity:.5}
   .poff .pbody{opacity:.45}
   .poff{border-left-color:var(--off)}
 
@@ -139,17 +143,25 @@
     <p class="hint" id="modeHint"></p>
   </section>
 
-  <!-- ===== DP RX 規格（含 DSC 開關） ===== -->
+  <!-- ===== DP RX 規格（含 Lane 數、DSC 開關） ===== -->
   <section class="card mst-only">
     <h2>DP RX 規格 <small id="rxLabel"></small></h2>
     <div class="seg" id="rxGenSeg"></div>
     <div class="grid" id="rxRates" style="margin-top:10px"></div>
+    <label class="lb">DP Lane 數</label>
+    <div class="seg" id="laneSeg"></div>
     <label class="lb">RX DSC</label>
     <div class="seg" id="rxDscSeg"></div>
     <p class="hint" id="rxHint"></p>
   </section>
 
-  <!-- ===== DSC 壓縮比（僅 SST；MST 改為各 Port 內選擇） ===== -->
+  <!-- ===== SST：DP Lane 數 ===== -->
+  <section class="card sst-only">
+    <h2>DP Lane 數 <small>僅影響 DisplayPort 項目</small></h2>
+    <div class="seg" id="laneSegS"></div>
+  </section>
+
+  <!-- ===== DSC 壓縮比（僅 SST；MST 在各 Port 內選擇） ===== -->
   <section class="card sst-only" id="dscCard">
     <h2>DSC 壓縮比 <small>Display Stream Compression</small></h2>
     <div class="seg" id="dscSeg"></div>
@@ -185,6 +197,15 @@
     <input id="hzRange" type="range" min="24" max="500" step="1">
   </section>
 
+  <section class="card sst-only">
+    <h2>Pixel Clock <small id="pcNote">MHz</small></h2>
+    <div class="pcrow">
+      <input id="pc" type="number" inputmode="decimal" step="0.01" min="1">
+      <button id="pcAuto">自動</button>
+    </div>
+    <p class="hint" id="pcHint"></p>
+  </section>
+
   <!-- 全域設定 -->
   <section class="card">
     <h2>色深 <small id="bpcNote">Bits per channel</small></h2>
@@ -196,8 +217,8 @@
     <div class="seg" id="chromaSeg"></div>
   </section>
 
-  <section class="card">
-    <h2>Overhead <small>消隱區間</small></h2>
+  <section class="card sst-only">
+    <h2>Overhead <small>消隱區間（MST 於各 Port 內設定）</small></h2>
     <div class="seg" id="ohSeg"></div>
     <p class="hint" id="ohHint"></p>
   </section>
@@ -232,9 +253,11 @@
   </section>
 
   <p class="foot">
-    ※ 介面上限採「有效頻寬」（已扣除編碼開銷）。MST 以 Time Slot 判定：8b/10b 可用 63 slots、128b/132b（UHBR）可用 64 slots；
+    ※ 介面上限採「有效頻寬」（已扣除編碼開銷）；DP 有效頻寬 = 每 Lane 有效頻寬 × Lane 數。
+    MST 以 Time Slot 判定：8b/10b 可用 63 slots、128b/132b（UHBR）可用 64 slots；
     1 PBN = 6.75 Mbps（54/64 MB/s），串流 PBN 含 0.6% 餘裕並向上進位，每個 Port 的 Slot 數再向上進位。
-    Time Slot 加總「小於等於」上限即為 Pass。MST 模式下，各 Port 的 DSC 生效時，依該 Port 的壓縮比與 Target BPP 取較保守者計算。
+    Time Slot 加總「小於等於」上限即為 Pass。Pixel Clock 自訂時，以自訂值 × bpp 計算頻寬。
+    Overhead 的 CVT-R1 / R2 / R3 為依規格參數的估算，未含 300 µs 短垂直消隱模式。
     實際相容性仍取決於顯示器、顯卡、Hub、線材與 EDID 實作。
   </p>
 </div>
@@ -268,15 +291,27 @@
   const PORT_HZ = [30,60,120,144,240,480];
   const BPC = [8,10,12];
   const TBPP = [8,10,12];
+  const LANES = [2,4];
   const CHROMA = [
     {k:'444', t:'RGB / 4:4:4', s:'4:4:4', f:1},
     {k:'422', t:'4:2:2', s:'4:2:2', f:0.6667},
     {k:'420', t:'4:2:0', s:'4:2:0', f:0.5},
   ];
-  const OH = [{k:'none', t:'不計'},{k:'cvt', t:'CVT-R2'},{k:'safe', t:'保守 +10%'}];
+  // SST（全域）與 MST（各 Port）可選的 Overhead
+  const OH_SST = [{k:'none', t:'不計'},{k:'r2', t:'CVT-R2'},{k:'safe', t:'保守 +10%'}];
+  const POH = [
+    {k:'none', t:'不計'},
+    {k:'r1',   t:'CVT-R1'},
+    {k:'r2',   t:'CVT-R2'},
+    {k:'r3',   t:'CVT-R3'},
+    {k:'safe', t:'保守 +10%'},
+  ];
+  const HB3 = []; for (let v = 80; v <= 200; v += 8) HB3.push(v);
   const OH_HINT = {
     none:'僅計算有效像素資料，不含消隱區間。',
-    cvt:'依 CVT-R2（Reduced Blanking v2）估算：水平消隱 80 像素、垂直消隱 ≥ 460 µs。',
+    r1:'CVT-R1（RBv1）：水平消隱 160 像素；垂直消隱 ≥ 460 µs，VFP 3 行、VSync 依長寬比 4～10 行、VBP ≥ 6 行。',
+    r2:'CVT-R2（RBv2）：水平消隱 80 像素；垂直消隱 ≥ 460 µs，VSync 8 行。',
+    r3:'CVT-R3（RBv3）：水平消隱 80～200 像素（8 的倍數，預設 80）；垂直消隱 ≥ 460 µs，VSync 8 行。',
     safe:'水平總像素放大 10%，適合保守評估。'
   };
   const DSC_OPTS = [{k:'3', v:3, t:'3:1'},{k:'2.4', v:2.4, t:'2.4:1'}];
@@ -284,6 +319,7 @@
     '3':'3:1 為多數規格標示的最高壓縮比（約 8 bpp 目標）。',
     '2.4':'2.4:1 較保守，畫質較佳，但可涵蓋的情境較少。'
   };
+  // lane:true 代表 DisplayPort 項目，上限會依 Lane 數縮放（max 為 4 Lane 數值）
   const LINKS = [
     {g:'HDMI', id:'hdmi14', name:'HDMI 1.4',        short:'H1.4', max:8.16,  dsc:false},
     {g:'HDMI', id:'hdmi20', name:'HDMI 2.0',        short:'H2.0', max:14.4,  dsc:false},
@@ -291,25 +327,25 @@
     {g:'HDMI', id:'frl4',   name:'HDMI 2.1 (FRL4)', short:'FRL4', max:28.44, dsc:true},
     {g:'HDMI', id:'frl5',   name:'HDMI 2.1 (FRL5)', short:'FRL5', max:35.56, dsc:true},
     {g:'HDMI', id:'frl6',   name:'HDMI 2.1 (FRL6)', short:'FRL6', max:42.67, dsc:true},
-    {g:'DisplayPort', id:'dp12', name:'DisplayPort 1.2 (HBR2)', short:'DP1.2', max:17.28, dsc:false},
-    {g:'DisplayPort', id:'dp14', name:'DisplayPort 1.4 (HBR3)', short:'DP1.4', max:25.92, dsc:true},
-    {g:'DisplayPort', id:'u10',  name:'DisplayPort 2.1 (UHBR10)',   short:'U10',   max:38.69, dsc:true},
-    {g:'DisplayPort', id:'u135', name:'DisplayPort 2.1 (UHBR13.5)', short:'U13.5', max:52.22, dsc:true},
-    {g:'DisplayPort', id:'u20',  name:'DisplayPort 2.1 (UHBR20)',   short:'U20',   max:77.37, dsc:true},
+    {g:'DisplayPort', id:'dp12', name:'DisplayPort 1.2 (HBR2)', short:'DP1.2', max:17.28, dsc:false, lane:true},
+    {g:'DisplayPort', id:'dp14', name:'DisplayPort 1.4 (HBR3)', short:'DP1.4', max:25.92, dsc:true,  lane:true},
+    {g:'DisplayPort', id:'u10',  name:'DisplayPort 2.1 (UHBR10)',   short:'U10',   max:38.69, dsc:true, lane:true},
+    {g:'DisplayPort', id:'u135', name:'DisplayPort 2.1 (UHBR13.5)', short:'U13.5', max:52.22, dsc:true, lane:true},
+    {g:'DisplayPort', id:'u20',  name:'DisplayPort 2.1 (UHBR20)',   short:'U20',   max:77.37, dsc:true, lane:true},
   ];
 
-  // ----- MST 資料 -----
+  // ----- MST 資料（pl = 每 Lane 有效頻寬 Gbps；gb = 每 Lane 線路速率） -----
   const RX = {
     dp14:{t:'DP 1.4', enc:'8b/10b', slots:63, rates:[
-      {k:'rbr',  t:'RBR',  s:'1.62G ×4', bw:5.184},
-      {k:'hbr',  t:'HBR',  s:'2.7G ×4',  bw:8.64},
-      {k:'hbr2', t:'HBR2', s:'5.4G ×4',  bw:17.28},
-      {k:'hbr3', t:'HBR3', s:'8.1G ×4',  bw:25.92},
+      {k:'rbr',  t:'RBR',  gb:'1.62', pl:1.296},
+      {k:'hbr',  t:'HBR',  gb:'2.7',  pl:2.16},
+      {k:'hbr2', t:'HBR2', gb:'5.4',  pl:4.32},
+      {k:'hbr3', t:'HBR3', gb:'8.1',  pl:6.48},
     ]},
     dp21:{t:'DP 2.1', enc:'128b/132b', slots:64, rates:[
-      {k:'u10',  t:'UHBR10',   s:'10G ×4',   bw:38.69},
-      {k:'u135', t:'UHBR13.5', s:'13.5G ×4', bw:52.22},
-      {k:'u20',  t:'UHBR20',   s:'20G ×4',   bw:77.37},
+      {k:'u10',  t:'UHBR10',   gb:'10',   pl:9.6725},
+      {k:'u135', t:'UHBR13.5', gb:'13.5', pl:13.055},
+      {k:'u20',  t:'UHBR20',   gb:'20',   pl:19.3425},
     ]},
   };
   const OUTS = [
@@ -337,17 +373,17 @@
 
   // ===== 狀態 =====
   const defPort = () => ({out:'dp14', res:'1920x1080', w:1920, h:1080, hz:60, ch:'444',
-                          dsc:false, on:true, bpp:8, dr:'3'});
+                          dsc:false, on:true, bpp:8, dr:'3', oh:'r2', hb3:80, pc:null});
   const S = {
     mode:'sst',
-    w:3840, h:2160, hz:60, bpc:8, chroma:'444', oh:'cvt', dsc:'3',
+    w:3840, h:2160, hz:60, bpc:8, chroma:'444', oh:'r2', dsc:'3', pc:null, lanes:4,
     rxGen:'dp14', rxRate:'hbr3', rxDsc:false, np:2,
     p:[defPort(), defPort(), defPort(), defPort()]
   };
   const $ = id => document.getElementById(id);
   const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
   const dscOpt   = k => DSC_OPTS.find(o => o.k === k) || DSC_OPTS[0];
-  const dscRatio = () => dscOpt(S.dsc).v;     // SST 用（全域）
+  const dscRatio = () => dscOpt(S.dsc).v;
   const dscText  = () => dscOpt(S.dsc).t;
   const chroma = k => CHROMA.find(c => c.k === k);
   const resKey = (w,h) => { const k = w + 'x' + h; return PRES.some(p => p[0] === k) ? k : 'custom'; };
@@ -355,30 +391,48 @@
     const rx = RX[S.rxGen];
     return rx.rates.find(r => r.k === S.rxRate) || rx.rates[rx.rates.length - 1];
   };
+  const normOh = v => v === 'cvt' ? 'r2' : v;
 
   // ===== Timing / 計算 =====
-  function timing(w, h, hz){
-    if (S.oh === 'none') return {ht:w, vt:h, hb:0, vb:0, mode:'無消隱'};
-    if (S.oh === 'safe'){
+  // CVT-R1 的 VSync 行數依長寬比
+  function vsyncR1(w, h){
+    const r = w / h, near = (a) => Math.abs(r - a) < 0.02;
+    if (near(4/3)) return 4;
+    if (near(16/9)) return 5;
+    if (near(16/10)) return 6;
+    if (near(5/4) || near(15/9)) return 7;
+    return 10;
+  }
+  function timing(w, h, hz, oh, hb3){
+    if (oh === 'none') return {ht:w, vt:h, hb:0, vb:0, mode:'無消隱'};
+    if (oh === 'safe'){
       const ht = Math.round(w * 1.10);
       return {ht, vt:h, hb:ht - w, vb:0, mode:'保守 +10%'};
     }
-    const hb = 80, tBlank = 460e-6;
+    let hb = 80, vmin = 1 + 8 + 6, mode = 'CVT-R2';
+    if (oh === 'r1'){ hb = 160; vmin = 3 + vsyncR1(w, h) + 6; mode = 'CVT-R1'; }
+    else if (oh === 'r3'){ hb = hb3 || 80; mode = 'CVT-R3'; }
+    const tBlank = 460e-6;
     const lineT = (1 / hz - tBlank) / h;
     let vb;
     if (lineT <= 0) vb = Math.ceil(h * 0.1);
-    else vb = Math.min(h, Math.max(Math.ceil(tBlank / lineT), 1 + 8 + 6));
-    return {ht:w + hb, vt:h + vb, hb, vb, mode:'CVT-R2'};
+    else vb = Math.min(h, Math.max(Math.ceil(tBlank / lineT), vmin));
+    return {ht:w + hb, vt:h + vb, hb, vb, mode};
   }
-  function calc(w, h, hz, ch){
-    const base = w * h * hz * (S.bpc * 3) * chroma(ch).f / 1e9;
-    const t = timing(w, h, hz);
-    const of = (t.ht * t.vt) / (w * h);
-    return {base, of, req: base * of, t};
+  // pcOv：自訂 Pixel Clock (MHz)，null 代表自動
+  function calc(w, h, hz, ch, oh, hb3, pcOv){
+    const t = timing(w, h, hz, oh, hb3);
+    const auto = t.ht * t.vt * hz;                       // 自動 Pixel Clock (Hz)
+    const pclk = pcOv ? pcOv * 1e6 : auto;
+    const bits = S.bpc * 3 * chroma(ch).f;
+    const req = pclk * bits / 1e9;
+    const of = pclk / (w * h * hz);
+    const base = w * h * hz * bits / 1e9;
+    return {base, of, req, t, pclk, auto, custom: !!pcOv};
   }
-  function judge(link, req){
-    if (req <= link.max) return {st:'ok', tag:'原生支援', need:1};
-    const need = req / link.max;
+  function judge(link, req, mx){
+    if (req <= mx) return {st:'ok', tag:'原生支援', need:1};
+    const need = req / mx;
     if (link.dsc && need <= dscRatio()) return {st:'warn', tag:'需開啟 DSC', need};
     return {st:'bad', tag:'超過上限', need};
   }
@@ -387,22 +441,21 @@
   // ----- MST 計算 -----
   function mstCalc(){
     const rx = RX[S.rxGen], rate = curRate();
-    const pbnPerSlot = rate.bw * 1000 / PBN_MBPS / 64;   // 每 slot 的 PBN
-    const pbnLimit = pbnPerSlot * rx.slots;               // 參考用：PBN 上限
-    const slotBw = rate.bw / 64;
+    const bw = rate.pl * S.lanes;                         // 有效頻寬 = 每 Lane × Lane 數
+    const pbnPerSlot = bw * 1000 / PBN_MBPS / 64;
+    const pbnLimit = pbnPerSlot * rx.slots;
 
     const ports = S.p.slice(0, S.np).map((p, i) => {
       const o = OUTS.find(x => x.k === p.out);
-      const c = calc(p.w, p.h, p.hz, p.ch);
-      const clk = c.t.ht * c.t.vt * p.hz;                 // 像素時脈 (Hz)
-      const bppRaw = S.bpc * 3 * chroma(p.ch).f;          // 未壓縮 bpp
-      const dscOn = S.rxDsc && p.dsc && o.dsc;            // DSC 是否生效
-      const opt = dscOpt(p.dr);                           // 此 Port 的壓縮比
-      const ratioBpp = bppRaw / opt.v;                    // 壓縮比能達到的最低 bpp
-      // DSC 生效：取 Target BPP 與壓縮比結果中較保守者（較高），且不超過未壓縮 bpp
+      const c = calc(p.w, p.h, p.hz, p.ch, p.oh, p.hb3, p.pc);
+      const clk = c.pclk;                                 // 像素時脈 (Hz)，自訂時採自訂值
+      const bppRaw = S.bpc * 3 * chroma(p.ch).f;
+      const dscOn = S.rxDsc && p.dsc && o.dsc;
+      const opt = dscOpt(p.dr);
+      const ratioBpp = bppRaw / opt.v;
       const bpp = dscOn ? Math.min(bppRaw, Math.max(p.bpp, ratioBpp)) : bppRaw;
-      const raw = clk * bppRaw / 1e9;                     // 未壓縮 Gbps
-      const load = clk * bpp / 1e9;                       // 實際 Gbps
+      const raw = clk * bppRaw / 1e9;
+      const load = clk * bpp / 1e9;
       const pbn = Math.ceil(clk / 1e3 * bpp * PBN_MARGIN / (PBN_MBPS * 1e3) - 1e-9);
       const slots = Math.max(1, Math.ceil(pbn / pbnPerSlot - 1e-9));
       let st;
@@ -421,11 +474,11 @@
     const pbnSum = act.reduce((a, x) => a + x.pbn, 0);
     const slotSum = act.reduce((a, x) => a + x.slots, 0);
     const total = act.reduce((a, x) => a + x.load, 0);
-    const avail = rx.slots;                               // MST Spec Time Slot 上限
-    const pass = slotSum <= avail;                        // 小於等於即 Pass
+    const avail = rx.slots;
+    const pass = slotSum <= avail;
     const linkSt = pass ? 'ok' : 'bad';
     const linkTag = pass ? 'Time Slot 足夠' : 'Time Slot 超過上限';
-    return {rx, rate, slotBw, pbnPerSlot, pbnLimit, ports, act, pbnSum, slotSum, total, pass, linkSt, linkTag, avail};
+    return {rx, rate, bw, pbnPerSlot, pbnLimit, ports, act, pbnSum, slotSum, total, pass, linkSt, linkTag, avail};
   }
 
   // ===== 建立控制項 =====
@@ -433,6 +486,9 @@
     $('modeSeg').innerHTML =
       `<button data-mode="sst">SST 單一串流</button><button data-mode="mst">MST 多串流</button>`;
     $('rxGenSeg').innerHTML = Object.keys(RX).map(k => `<button data-gen="${k}">${RX[k].t}</button>`).join('');
+    const laneBtns = LANES.map(n => `<button data-lane="${n}">${n} Lane</button>`).join('');
+    $('laneSeg').innerHTML = laneBtns;
+    $('laneSegS').innerHTML = laneBtns;
     $('rxDscSeg').innerHTML = `<button data-rdsc="0">DSC 關閉</button><button data-rdsc="1">DSC 開啟</button>`;
     $('npSeg').innerHTML = [1,2,3,4].map(n => `<button data-np="${n}">${n} Port${n > 1 ? 's' : ''}</button>`).join('');
 
@@ -441,7 +497,7 @@
     $('hzChips').innerHTML = HZ_LIST.map(v => `<button class="chip" data-hz="${v}">${v}</button>`).join('');
     $('bpcSeg').innerHTML = BPC.map(v => `<button data-bpc="${v}">${v}-bit</button>`).join('');
     $('chromaSeg').innerHTML = CHROMA.map(c => `<button data-ch="${c.k}">${c.t}</button>`).join('');
-    $('ohSeg').innerHTML = OH.map(o => `<button data-oh="${o.k}">${o.t}</button>`).join('');
+    $('ohSeg').innerHTML = OH_SST.map(o => `<button data-oh="${o.k}">${o.t}</button>`).join('');
     $('dscSeg').innerHTML = DSC_OPTS.map(o => `<button data-dsc="${o.k}">${o.t}</button>`).join('');
 
     let pc = '';
@@ -473,6 +529,24 @@
             `<button data-pf="hz" data-v="${v}">${v} Hz</button>`).join('')}</div>
           <div style="margin-top:8px"><label class="lb" for="phz${i}">自訂更新率 (Hz)</label>
             <input id="phz${i}" data-pf="hzin" type="number" inputmode="numeric" min="24" max="1000"></div>
+
+          <label class="lb" for="ppc${i}">Pixel Clock (MHz)</label>
+          <div class="pcrow">
+            <input id="ppc${i}" data-pf="pc" type="number" inputmode="decimal" step="0.01" min="1">
+            <button data-pf="pcauto" data-v="1">自動</button>
+          </div>
+          <p class="hint" id="ppn${i}"></p>
+
+          <label class="lb">Overhead（消隱區間）</label>
+          <div class="grid g3">${POH.map(o =>
+            `<button data-pf="oh" data-v="${o.k}">${o.t}</button>`).join('')}</div>
+          <div id="phb${i}">
+            <label class="lb" for="phs${i}">CVT-R3 水平消隱 (px)</label>
+            <select id="phs${i}" data-pf="hb3">${HB3.map(v =>
+              `<option value="${v}">${v} px${v === 80 ? '（預設）' : ''}</option>`).join('')}</select>
+          </div>
+          <p class="hint" id="poh${i}"></p>
+
           <label class="lb">Color Space</label>
           <div class="seg">${CHROMA.map(c =>
             `<button data-pf="ch" data-v="${c.k}">${c.s}</button>`).join('')}</div>
@@ -516,6 +590,7 @@
   function render(){
     document.body.classList.toggle('mst', S.mode === 'mst');
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+    document.querySelectorAll('[data-lane]').forEach(b => b.classList.toggle('on', +b.dataset.lane === S.lanes));
     $('modeHint').textContent = S.mode === 'sst'
       ? 'SST：單一顯示器，一條連結傳一路影像。'
       : 'MST：一條 DP 連結（RX）以 Time Slot 分給多個輸出 Port。';
@@ -546,14 +621,23 @@
 
     $('resLabel').textContent = `${S.w}×${S.h} @ ${S.hz}Hz · ${(S.w * S.h / 1e6).toFixed(2)} MP`;
 
-    const {base, of, req, t} = calc(S.w, S.h, S.hz, S.chroma);
-    $('reqBig').textContent = req.toFixed(2);
-    $('dockMode').textContent = `${S.bpc}-bit · ${chroma(S.chroma).t} · DSC ${dscText()}`;
-    $('dockRes').textContent = `基礎 ${base.toFixed(2)} × ${of.toFixed(3)}`;
+    const c = calc(S.w, S.h, S.hz, S.chroma, S.oh, 80, S.pc);
+    const {base, of, req, t, pclk, auto, custom} = c;
 
-    const pclk = t.ht * t.vt * S.hz / 1e6;
-    const lineK = t.vt * S.hz / 1e3;
-    $('tMode').textContent = t.mode;
+    // Pixel Clock 欄位
+    if (document.activeElement !== $('pc')) $('pc').value = custom ? S.pc : (auto / 1e6).toFixed(2);
+    $('pc').classList.toggle('custom', custom);
+    $('pcNote').textContent = custom ? 'MHz · 自訂' : 'MHz · 自動';
+    $('pcHint').textContent = custom
+      ? `自訂中：以 ${S.pc} MHz 計算（自動值 ${(auto / 1e6).toFixed(2)} MHz）。按「自動」恢復。`
+      : `自動：${t.mode}，Htotal ${t.ht} × Vtotal ${t.vt} × ${S.hz}Hz。可直接輸入自訂值。`;
+
+    $('reqBig').textContent = req.toFixed(2);
+    $('dockMode').textContent = `${S.bpc}-bit · ${chroma(S.chroma).t} · ${S.lanes}L`;
+    $('dockRes').textContent = custom ? `自訂 PClk ${S.pc} MHz` : `基礎 ${base.toFixed(2)} × ${of.toFixed(3)}`;
+
+    const lineK = (pclk / t.ht) / 1e3;
+    $('tMode').textContent = custom ? t.mode + ' · PClk 自訂' : t.mode;
     $('timing').innerHTML = `
       <div class="tcell"><span>Htotal (px)</span><b>${t.ht}</b></div>
       <div class="tcell"><span>Vtotal (lines)</span><b>${t.vt}</b></div>
@@ -561,25 +645,27 @@
       <div class="tcell"><span>V Blank (lines)</span><b>${t.vb}</b></div>
       <div class="tcell"><span>行頻 (kHz)</span><b>${lineK.toFixed(2)}</b></div>
       <div class="tcell"><span>消隱係數</span><b>×${of.toFixed(4)}</b></div>
-      <div class="tcell wide"><span>Pixel Clock</span><b>${pclk.toFixed(2)} MHz</b></div>`;
+      <div class="tcell wide"><span>Pixel Clock${custom ? '（自訂）' : ''}</span><b>${(pclk / 1e6).toFixed(2)} MHz</b></div>`;
 
     const ratio = dscRatio();
     const dots = [];
     LINKS.forEach(l => {
-      const r = judge(l, req);
+      const mx = l.lane ? l.max * S.lanes / 4 : l.max;
+      const r = judge(l, req, mx);
       const el = $('r_' + l.id);
-      const pct = Math.min(100, req / l.max * 100);
+      const pct = Math.min(100, req / mx * 100);
+      el.querySelector('.name').textContent = l.name + (l.lane ? ` · ${S.lanes}L` : '');
       el.querySelector('.lamp').className = 'lamp ' + r.st;
       const tag = el.querySelector('.tag');
       tag.className = 'tag ' + r.st; tag.textContent = r.tag;
       const bar = el.querySelector('.bar > div');
       bar.className = r.st; bar.style.width = pct.toFixed(1) + '%';
-      el.querySelector('.m1').textContent = `上限 ${l.max} Gbps · 使用率 ${(req / l.max * 100).toFixed(0)}%`;
+      el.querySelector('.m1').textContent = `上限 ${mx.toFixed(2)} Gbps · 使用率 ${(req / mx * 100).toFixed(0)}%`;
       el.querySelector('.m2').textContent =
-        r.st === 'ok'   ? `餘裕 ${(l.max - req).toFixed(2)} Gbps` :
+        r.st === 'ok'   ? `餘裕 ${(mx - req).toFixed(2)} Gbps` :
         r.st === 'warn' ? `需壓縮 ≥ ${r.need.toFixed(2)}:1，${dscText()} 後約 ${(req / ratio).toFixed(2)} Gbps` :
         (l.dsc ? `${dscText()} DSC 後仍需 ${(req / ratio).toFixed(2)} Gbps` :
-                 `不支援 DSC，缺口 ${(req - l.max).toFixed(2)} Gbps`);
+                 `不支援 DSC，缺口 ${(req - mx).toFixed(2)} Gbps`);
       dots.push({s:l.short, st:r.st});
     });
     setDots(dots);
@@ -594,23 +680,22 @@
     document.querySelectorAll('[data-np]').forEach(b => b.classList.toggle('on', +b.dataset.np === S.np));
     $('rxRates').style.gridTemplateColumns = `repeat(${rx.rates.length > 3 ? 4 : 3},1fr)`;
     $('rxRates').innerHTML = rx.rates.map(r =>
-      `<button class="rate ${r.k === S.rxRate ? 'on' : ''}" data-rate="${r.k}"><b>${r.t}</b><i>${r.s}</i></button>`).join('');
+      `<button class="rate ${r.k === S.rxRate ? 'on' : ''}" data-rate="${r.k}"><b>${r.t}</b><i>${r.gb} Gbps/lane</i></button>`).join('');
 
     renderPorts();
 
     const m = mstCalc();
-    $('rxLabel').textContent = `${rx.t} · ${m.rate.t} · DSC ${S.rxDsc ? '開' : '關'}`;
+    $('rxLabel').textContent = `${rx.t} · ${m.rate.t} · ${S.lanes}L · DSC ${S.rxDsc ? '開' : '關'}`;
     $('rxHint').textContent =
-      `${rx.enc} · 有效頻寬 ${m.rate.bw} Gbps · 可用 ${rx.slots} slots · 每 slot 約 ${m.pbnPerSlot.toFixed(1)} PBN` +
+      `${rx.enc} · 每 Lane ${m.rate.pl} Gbps × ${S.lanes} = ${m.bw.toFixed(2)} Gbps · 可用 ${rx.slots} slots · 每 slot 約 ${m.pbnPerSlot.toFixed(1)} PBN` +
       (S.rxDsc ? ' · DSC 開啟：各 Port 依自己的壓縮比與 Target BPP 計算' : '');
     $('mstLabel').textContent = `${S.np} Port${S.np > 1 ? 's' : ''}`;
 
-    // 判定列表
     const slotPct = Math.min(100, m.slotSum / m.avail * 100);
     let html = `
       <div class="item">
         <div class="top"><span class="lamp ${m.linkSt}"></span>
-          <span class="name">RX 連結 · ${m.rx.t} ${m.rate.t}</span>
+          <span class="name">RX 連結 · ${m.rx.t} ${m.rate.t} · ${S.lanes}L</span>
           <span class="tag ${m.linkSt}">${m.linkTag}</span></div>
         <div class="bar"><div class="${m.linkSt}" style="width:${slotPct.toFixed(1)}%"></div></div>
         <div class="meta">
@@ -621,12 +706,14 @@
     m.ports.forEach(x => {
       const pct = x.p.on ? Math.min(100, x.load / x.o.cap * 100) : 0;
       const bppTxt = x.dscOn ? `DSC ${x.opt.t} · ${x.bpp.toFixed(1)} bpp` : `${x.bppRaw.toFixed(1)} bpp`;
+      const ohName = POH.find(o => o.k === x.p.oh).t;
       html += `
       <div class="item" ${x.p.on ? '' : 'style="opacity:.55"'}>
         <div class="top"><span class="lamp ${x.st}"></span>
           <span class="name">Port ${x.i + 1} · ${x.o.t}</span>
           <span class="tag ${x.st}">${TAG[x.st]}</span></div>
         <div class="sub">${x.p.w}×${x.p.h} @ ${x.p.hz}Hz · ${chroma(x.p.ch).s} · ${S.bpc}-bit · ${bppTxt}</div>
+        <div class="sub">${ohName} · Pixel Clock ${(x.c.pclk / 1e6).toFixed(2)} MHz${x.c.custom ? '（自訂）' : ''}</div>
         <div class="bar"><div class="${x.st}" style="width:${pct.toFixed(1)}%"></div></div>
         <div class="meta">
           <span>需 ${x.load.toFixed(2)} / 輸出上限 ${x.o.cap} Gbps（${x.o.n}）</span>
@@ -637,7 +724,6 @@
     });
     $('mstResults').innerHTML = html;
 
-    // 總頻寬計算（以 Time Slot 判定）
     const cls = m.pass ? 'ok' : 'bad';
     const diff = m.avail - m.slotSum;
     $('totLabel').textContent = `${m.act.length} / ${S.np} Ports 啟用`;
@@ -656,7 +742,7 @@
         <b class="${cls}">${m.pass ? 'Pass' : 'Fail'}</b></div>`;
 
     $('reqBig').textContent = m.total.toFixed(2);
-    $('dockMode').textContent = `${m.rx.t} ${m.rate.t} · ${m.act.length}/${S.np} Port · DSC ${S.rxDsc ? '開' : '關'}`;
+    $('dockMode').textContent = `${m.rx.t} ${m.rate.t} ×${S.lanes}L · ${m.act.length}/${S.np} Port · DSC ${S.rxDsc ? '開' : '關'}`;
     $('dockRes').textContent = `Slots ${m.slotSum}/${m.avail} · ${m.pass ? 'Pass' : 'Fail'}`;
     setDots([{s:'RX', st:m.linkSt}, ...m.ports.map(x => ({s:'P' + (x.i + 1), st:x.st}))]);
   }
@@ -666,7 +752,8 @@
       const card = $('pc' + i);
       card.style.display = i < S.np ? '' : 'none';
       card.classList.toggle('poff', !p.on);
-      const val = {out:p.out, hz:p.hz, ch:p.ch, on:p.on ? '1' : '0', dsc:p.dsc ? '1' : '0', bpp:p.bpp, dr:p.dr};
+      const val = {out:p.out, hz:p.hz, ch:p.ch, on:p.on ? '1' : '0', dsc:p.dsc ? '1' : '0',
+                   bpp:p.bpp, dr:p.dr, oh:p.oh};
       card.querySelectorAll('button[data-pf]').forEach(b => {
         b.classList.toggle('on', String(val[b.dataset.pf]) === b.dataset.v);
       });
@@ -676,9 +763,26 @@
       if (document.activeElement !== $('ph' + i))  $('ph' + i).value  = p.h;
       if (document.activeElement !== $('phz' + i)) $('phz' + i).value = p.hz;
       $('pl' + i).textContent = `${p.on ? '' : '【關閉】'}${p.w}×${p.h} @ ${p.hz}Hz`;
+
+      // Pixel Clock
+      const t = timing(p.w, p.h, p.hz, p.oh, p.hb3);
+      const autoMHz = t.ht * t.vt * p.hz / 1e6;
+      const custom = p.pc !== null;
+      if (document.activeElement !== $('ppc' + i)) $('ppc' + i).value = custom ? p.pc : autoMHz.toFixed(2);
+      $('ppc' + i).classList.toggle('custom', custom);
+      $('ppn' + i).textContent = custom
+        ? `自訂中：以 ${p.pc} MHz 計算（自動值 ${autoMHz.toFixed(2)} MHz）。按「自動」恢復。`
+        : `自動：${t.mode}，Htotal ${t.ht} × Vtotal ${t.vt} × ${p.hz}Hz。可直接輸入自訂值。`;
+
+      // Overhead
+      $('phb' + i).style.display = p.oh === 'r3' ? '' : 'none';
+      $('phs' + i).value = String(p.hb3);
+      $('poh' + i).textContent = OH_HINT[p.oh];
+
+      // DSC
       const o = OUTS.find(x => x.k === p.out);
       const effective = S.rxDsc && p.dsc && o.dsc;
-      $('pdsw' + i).classList.toggle('faded', !effective);   // 只變淡，不阻擋點選
+      $('pdsw' + i).classList.toggle('faded', !effective);
       $('pn' + i).textContent =
         !S.rxDsc && p.dsc ? 'RX DSC 目前為關閉，此 Port 的 DSC、壓縮比與 Target BPP 暫不生效。' :
         p.dsc && !o.dsc   ? `${o.t} 不支援 DSC，DSC、壓縮比與 Target BPP 不生效。` :
@@ -692,11 +796,13 @@
     const u = new URL(location.href);
     u.hash = '';
     const q = {
-      m:S.mode, w:S.w, h:S.h, hz:S.hz, bpc:S.bpc, ch:S.chroma, oh:S.oh, dsc:S.dsc,
+      m:S.mode, w:S.w, h:S.h, hz:S.hz, bpc:S.bpc, ch:S.chroma, oh:S.oh, dsc:S.dsc, ln:S.lanes,
       rx:S.rxGen, rr:S.rxRate, rd:S.rxDsc ? 1 : 0, np:S.np
     };
+    if (S.pc !== null) q.pc = S.pc;
     S.p.forEach((p, i) => {
-      q['p' + (i + 1)] = [p.out, p.w, p.h, p.hz, p.ch, p.dsc ? 1 : 0, p.on ? 1 : 0, p.bpp, p.dr].join('_');
+      q['p' + (i + 1)] = [p.out, p.w, p.h, p.hz, p.ch, p.dsc ? 1 : 0, p.on ? 1 : 0, p.bpp, p.dr,
+                          p.oh, p.hb3, p.pc === null ? '' : p.pc].join('_');
     });
     u.search = new URLSearchParams(q).toString();
     return u.toString();
@@ -720,9 +826,12 @@
     if (hz !== null) S.hz = hz;
     const bpc = num('bpc', 8, 12);
     if (bpc !== null && BPC.includes(bpc)) S.bpc = bpc;
+    const ln = num('ln', 2, 4); if (ln !== null && LANES.includes(ln)) S.lanes = ln;
     if (CHROMA.some(c => c.k === q.get('ch'))) S.chroma = q.get('ch');
-    if (OH.some(o => o.k === q.get('oh'))) S.oh = q.get('oh');
+    const legacyOh = normOh(q.get('oh'));
+    if (OH_SST.some(o => o.k === legacyOh)) S.oh = legacyOh;
     if (DSC_OPTS.some(o => o.k === q.get('dsc'))) S.dsc = q.get('dsc');
+    const spc = parseFloat(q.get('pc')); if (spc > 0) S.pc = clamp(spc, 1, 10000);
     if (q.get('m') === 'mst' || q.get('m') === 'sst') S.mode = q.get('m');
     if (RX[q.get('rx')]) S.rxGen = q.get('rx');
     if (RX[S.rxGen].rates.some(r => r.k === q.get('rr'))) S.rxRate = q.get('rr');
@@ -730,9 +839,8 @@
     const np = num('np', 1, 4); if (np !== null) S.np = np;
     for (let i = 0; i < 4; i++){
       const v = q.get('p' + (i + 1)); if (!v) continue;
-      // 新格式用「_」分隔（因壓縮比 2.4 含小數點）；同時相容舊版 3:1 以「.」分隔的 8 欄位連結
       const f = v.includes('_') ? v.split('_') : v.split('.');
-      const [out, pw, ph, phz, pch, pd, pon, pbp, pdr] = f;
+      const [out, pw, ph, phz, pch, pd, pon, pbp, pdr, poh, phb, ppc] = f;
       const p = S.p[i];
       if (OUTS.some(o => o.k === out)) p.out = out;
       const W = parseInt(pw, 10), H = parseInt(ph, 10), Z = parseInt(phz, 10), B = parseInt(pbp, 10);
@@ -744,6 +852,11 @@
       if (pon !== undefined) p.on = pon !== '0';
       if (TBPP.includes(B)) p.bpp = B;
       if (DSC_OPTS.some(o => o.k === pdr)) p.dr = pdr;
+      const ohv = normOh(poh);
+      if (POH.some(o => o.k === ohv)) p.oh = ohv;
+      else if (POH.some(o => o.k === legacyOh)) p.oh = legacyOh;
+      const HB = parseInt(phb, 10); if (HB3.includes(HB)) p.hb3 = HB;
+      const PC = parseFloat(ppc); p.pc = PC > 0 ? clamp(PC, 1, 10000) : null;
       p.res = resKey(p.w, p.h);
     }
     if (!RX[S.rxGen].rates.some(r => r.k === S.rxRate)){
@@ -761,9 +874,9 @@
     let text;
     if (S.mode === 'mst'){
       const m = mstCalc();
-      text = `MST ${m.rx.t} ${m.rate.t} · Time Slot ${m.slotSum}/${m.avail} · ${m.pass ? 'Pass' : 'Fail'}`;
+      text = `MST ${m.rx.t} ${m.rate.t} ×${S.lanes}L · Time Slot ${m.slotSum}/${m.avail} · ${m.pass ? 'Pass' : 'Fail'}`;
     } else {
-      const {req} = calc(S.w, S.h, S.hz, S.chroma);
+      const {req} = calc(S.w, S.h, S.hz, S.chroma, S.oh, 80, S.pc);
       text = `${S.w}×${S.h}@${S.hz}Hz ${S.bpc}-bit 需 ${req.toFixed(2)} Gbps`;
     }
     if (navigator.share){
@@ -839,6 +952,10 @@
     $('modeSeg').addEventListener('click', e => {
       const b = e.target.closest('[data-mode]'); if (!b) return; S.mode = b.dataset.mode; render();
     });
+    // Lane 數（SST 與 MST 共用）
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-lane]'); if (!b) return; S.lanes = +b.dataset.lane; render();
+    });
     $('rxGenSeg').addEventListener('click', e => {
       const b = e.target.closest('[data-gen]'); if (!b) return;
       S.rxGen = b.dataset.gen;
@@ -860,26 +977,40 @@
     $('portCards').addEventListener('click', e => {
       const b = e.target.closest('button[data-pf]'); if (!b) return;
       const p = pOf(b), f = b.dataset.pf, v = b.dataset.v;
-      if (f === 'hz' || f === 'bpp') p[f] = +v;
+      if (f === 'pcauto') p.pc = null;
+      else if (f === 'hz'){ p.hz = +v; p.pc = null; }
+      else if (f === 'bpp') p.bpp = +v;
       else if (f === 'on' || f === 'dsc') p[f] = v === '1';
-      else p[f] = v;                       // out / ch / dr
+      else { p[f] = v; if (f === 'oh') p.pc = null; }      // out / ch / dr / oh
       render();
     });
     $('portCards').addEventListener('change', e => {
-      const el = e.target.closest('select[data-pf="res"]'); if (!el) return;
-      const p = pOf(el); p.res = el.value;
-      if (el.value !== 'custom'){
-        const [w, h] = el.value.split('x').map(Number); p.w = w; p.h = h;
+      const el = e.target.closest('select[data-pf]'); if (!el) return;
+      const p = pOf(el), f = el.dataset.pf;
+      if (f === 'res'){
+        p.res = el.value;
+        if (el.value !== 'custom'){
+          const [w, h] = el.value.split('x').map(Number); p.w = w; p.h = h;
+        }
+        p.pc = null;
+      } else if (f === 'hb3'){
+        p.hb3 = +el.value; p.pc = null;
       }
       render();
     });
     $('portCards').addEventListener('input', e => {
       const el = e.target.closest('input[data-pf]'); if (!el) return;
-      const v = parseInt(el.value, 10); if (isNaN(v)) return;
       const p = pOf(el), f = el.dataset.pf;
+      if (f === 'pc'){
+        const x = parseFloat(el.value);
+        if (!(x > 0)) return;
+        p.pc = clamp(x, 1, 10000); render(); return;
+      }
+      const v = parseInt(el.value, 10); if (isNaN(v)) return;
       if (f === 'w'){ if (v >= 320) p.w = clamp(v, 320, 16384); else return; }
       else if (f === 'h'){ if (v >= 240) p.h = clamp(v, 240, 8640); else return; }
       else { if (v >= 24) p.hz = clamp(v, 24, 1000); else return; }
+      p.pc = null;
       render();
     });
     $('portCards').addEventListener('focusout', e => {
@@ -887,12 +1018,13 @@
     });
 
     // SST / 全域
+    const resetPc = () => { S.pc = null; };
     $('presets').addEventListener('click', e => {
       const b = e.target.closest('.preset'); if (!b) return;
-      const p = PRESETS[b.dataset.i]; S.w = p.w; S.h = p.h; render();
+      const p = PRESETS[b.dataset.i]; S.w = p.w; S.h = p.h; resetPc(); render();
     });
     $('hzChips').addEventListener('click', e => {
-      const b = e.target.closest('[data-hz]'); if (!b) return; S.hz = +b.dataset.hz; render();
+      const b = e.target.closest('[data-hz]'); if (!b) return; S.hz = +b.dataset.hz; resetPc(); render();
     });
     $('bpcSeg').addEventListener('click', e => {
       const b = e.target.closest('[data-bpc]'); if (!b) return; S.bpc = +b.dataset.bpc; render();
@@ -901,7 +1033,7 @@
       const b = e.target.closest('[data-ch]'); if (!b) return; S.chroma = b.dataset.ch; render();
     });
     $('ohSeg').addEventListener('click', e => {
-      const b = e.target.closest('[data-oh]'); if (!b) return; S.oh = b.dataset.oh; render();
+      const b = e.target.closest('[data-oh]'); if (!b) return; S.oh = b.dataset.oh; resetPc(); render();
     });
     $('dscSeg').addEventListener('click', e => {
       const b = e.target.closest('[data-dsc]'); if (!b) return; S.dsc = b.dataset.dsc; render();
@@ -910,7 +1042,7 @@
     const numInput = (id, key, min, max) => {
       $(id).addEventListener('input', e => {
         const v = parseInt(e.target.value, 10);
-        if (!isNaN(v) && v >= min) { S[key] = clamp(v, min, max); render(); }
+        if (!isNaN(v) && v >= min) { S[key] = clamp(v, min, max); resetPc(); render(); }
       });
       $(id).addEventListener('blur', () => { $(id).value = S[key]; });
     };
@@ -918,9 +1050,19 @@
     numInput('h', 'h', 240, 8640);
     numInput('hz', 'hz', 24, 1000);
 
-    $('hzMinus').addEventListener('click', () => { S.hz = clamp(S.hz - 1, 24, 1000); render(); });
-    $('hzPlus').addEventListener('click',  () => { S.hz = clamp(S.hz + 1, 24, 1000); render(); });
-    $('hzRange').addEventListener('input', e => { S.hz = +e.target.value; render(); });
+    $('hzMinus').addEventListener('click', () => { S.hz = clamp(S.hz - 1, 24, 1000); resetPc(); render(); });
+    $('hzPlus').addEventListener('click',  () => { S.hz = clamp(S.hz + 1, 24, 1000); resetPc(); render(); });
+    $('hzRange').addEventListener('input', e => { S.hz = +e.target.value; resetPc(); render(); });
+
+    // SST Pixel Clock
+    $('pc').addEventListener('input', e => {
+      const x = parseFloat(e.target.value);
+      if (!(x > 0)) return;
+      S.pc = clamp(x, 1, 10000); render();
+    });
+    $('pc').addEventListener('blur', () => render());
+    $('pcAuto').addEventListener('click', () => { S.pc = null; render(); });
+
     $('shareBtn').addEventListener('click', share);
   }
 
