@@ -130,7 +130,7 @@ label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
 
   <section class="card"><h2>傳輸模式 <small>v13</small></h2><div class="seg" id="modeSeg"></div></section>
 
-  <section class="card mst-only">
+  <section class="card">
     <h2>DP RX 規格 <small id="rxLabel"></small></h2>
     <div class="seg" id="rxGenSeg"></div>
     <div class="grid" id="rxRates" style="margin-top:10px"></div>
@@ -140,7 +140,6 @@ label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
     <p class="hint" id="rxHint"></p>
   </section>
 
-  <section class="card sst-only"><h2>DP Lane 數 <small>僅影響 DisplayPort</small></h2><div class="seg" id="laneSegS"></div></section>
   <section class="card sst-only"><h2>DSC 壓縮比</h2><div class="seg" id="dscSeg"></div></section>
   <section class="card mst-only"><h2>RX Port 數</h2><div class="seg" id="npSeg"></div></section>
   <div id="portCards" class="mst-only"></div>
@@ -363,7 +362,7 @@ const hbOpts=HB.map(v=>`<option value="${v}">${v} px</option>`).join('');
 function build(){
   $('modeSeg').innerHTML=btns([['sst','SST 單一串流'],['mst','MST 多串流']],'mode');
   $('rxGenSeg').innerHTML=btns(Object.keys(RX).map(k=>[k,RX[k].t]),'rxGen');
-  $('laneSeg').innerHTML=$('laneSegS').innerHTML=btns(LANES.map(n=>[n,n+' Lane']),'lanes');
+  $('laneSeg').innerHTML=btns(LANES.map(n=>[n,n+' Lane']),'lanes');
   $('rxDscSeg').innerHTML=btns([[0,'DSC 關閉'],[1,'DSC 開啟']],'rxDsc');
   $('fecSeg').innerHTML=btns([[0,'FEC 關閉'],[1,'FEC 開啟']],'fec');
   $('npSeg').innerHTML=btns([1,2,3,4].map(n=>[n,n+' Port']),'np');
@@ -420,6 +419,7 @@ const dots=a=>{ $('dots').innerHTML=a.map(([n,st])=>`<div class="${st}"><i class
 
 function render(){
   document.body.classList.toggle('mst',S.mode==='mst');
+  renderRX();
   if(S.mode==='mst') renderMST(); else renderSST();
   document.querySelectorAll('[data-g]').forEach(b=>{
     const g=b.dataset.g, v=g==='preset'?S.w+'x'+S.h:typeof S[g]==='boolean'?+S[g]:S[g];
@@ -427,6 +427,12 @@ function render(){
   });
   scheduleURL();
 }
+function renderRX(){
+  const rx=RX[S.rxGen], rate=curRate();
+  $('rxRates').innerHTML=rx.rates.map(r=>`<button data-g="rxRate" data-v="${r[0]}">${r[1]}<i>${r[2]} Gbps</i></button>`).join('');
+  $('rxLabel').textContent=`${rx.t} · ${rate[1]} · ${S.lanes}L`;
+  $('fecBox').style.display=S.rxGen==='dp14'?'':'none';
+}  
 function renderSST(){
   const c=calc(S), t=c.t, d=find(DSC,S.dsc), has=t.ht!==null;
   setVal('w',S.w); setVal('h',S.h); setVal('hz',S.hz); setVal('hzRange',clamp(S.hz,24,500));
@@ -448,6 +454,18 @@ function renderSST(){
     return item(s,name+(lane?` · ${S.lanes}L`:''),{ok:'原生支援',warn:'需開啟 DSC',bad:'超過上限'}[s],c.req/mx*100,
       [`需 ${c.req.toFixed(2)} / 上限 ${mx.toFixed(2)} Gbps`+(s==='warn'?` · DSC 後 ${(c.req/d.v).toFixed(2)}`:'')]);
   }).join('');
+  const rate=curRate(), mbps=S.lanes===4?rate[3]:rate[4];
+  const fec=S.rxGen==='dp14'&&S.fec;
+  const cap=mbps*8/1000*(fec?0.976:1);
+  const rxSt=c.req<=cap?'ok':(S.rxDsc&&c.req/d.v<=cap)?'warn':'bad';
+  $('results').insertAdjacentHTML('afterbegin',item(rxSt,`DP RX · ${RX[S.rxGen].t} ${rate[1]} · ${S.lanes}L`,
+    {ok:'原生支援',warn:'需使用 DSC',bad:'超過上限'}[rxSt],c.req/cap*100,
+    [`需 ${c.req.toFixed(2)} / 上限 ${cap.toFixed(2)} Gbps`+(rxSt==='warn'?` · DSC 後 ${(c.req/d.v).toFixed(2)}`:'')]));
+  st.unshift(['RX',rxSt]);
+  $('rxHint').textContent=`有效頻寬 ${cap.toFixed(2)} Gbps`+
+    (S.rxGen!=='dp14'?'（128b/132b）':fec?'（已扣除 FEC 2.4%）':'（FEC 關閉）')+
+    (S.rxGen==='dp14'&&S.rxDsc&&!S.fec?' · ⚠ DP 1.4 使用 DSC 時必須啟用 FEC':'');
+
   dots(st);
   $('reqBig').textContent=c.req.toFixed(2);
   $('dockSub').textContent=`${t.mode} · ${c.clk.toFixed(2)} MHz${c.custom?'（自訂）':''}`;
