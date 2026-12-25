@@ -220,8 +220,10 @@ const LINKS=[
   ['DP 2.1 UHBR13.5',52.22,true,'U13.5',true],['DP 2.1 UHBR20',77.37,true,'U20',true]
 ];
 const RX={
-  dp14:{t:'DP 1.4',slots:63,rates:[['rbr','RBR','1.62',1.296],['hbr','HBR','2.7',2.16],['hbr2','HBR2','5.4',4.32],['hbr3','HBR3','8.1',6.48]]},
-  dp21:{t:'DP 2.1',slots:64,rates:[['u10','UHBR10','10',9.6725],['u135','UHBR13.5','13.5',13.055],['u20','UHBR20','20',19.3425]]}
+  dp14:{t:'DP 1.4',slots:63,rates:[['rbr','RBR','1.62',648,324],['hbr','HBR','2.7',1080,540],
+    ['hbr2','HBR2','5.4',2160,1080],['hbr3','HBR3','8.1',3240,1620]]},
+  dp21:{t:'DP 2.1',slots:64,rates:[['u10','UHBR10','10',4836,2418],
+    ['u135','UHBR13.5','13.5',6525,3263],['u20','UHBR20','20',9670,4835]]}
 };
 const OUTS=[{k:'dp14',t:'DP1.4',cap:25.92,dsc:true},{k:'dp21',t:'DP2.1',cap:77.37,dsc:true},
   {k:'tmds',t:'HDMI2.1 TMDS',cap:14.4,dsc:false},{k:'frl',t:'HDMI2.1 FRL',cap:42.67,dsc:true}];
@@ -278,21 +280,24 @@ function calc(c){
   return {t,custom,clk,bppRaw,req:clk*bppRaw/1000};
 }
 function mstCalc(){
-  const rx=RX[S.rxGen], rate=curRate(), bw=rate[3]*S.lanes;
-  const perSlot=bw*1000/6.75/64;
+  const rx=RX[S.rxGen], rate=curRate();
+  const bw=S.lanes===4?rate[3]:rate[4];          // MBps
+  const perSlot=bw/54;                           // bw/64 ÷ (54/64)
+  const fec=S.rxGen==='dp14'&&S.rxDsc;
+  const factor=fec?100/97:1.006;
   const ports=S.p.slice(0,S.np).map((p,i)=>{
     const o=find(OUTS,p.out), c=calc(p), r=find(DSC,p.dr);
     const dscOn=S.rxDsc&&p.dsc&&o.dsc;
     const bpp=dscOn?Math.min(c.bppRaw,Math.max(p.bpp,c.bppRaw/r.v)):c.bppRaw;
     const load=c.clk*bpp/1000;
-    const pbn=Math.ceil(c.clk*bpp*1.006/6.75-1e-9);
+    const pbn=Math.ceil(c.clk*bpp/6.75*factor-1e-9);
     const slots=Math.max(1,Math.ceil(pbn/perSlot-1e-9));
     const st=!p.on?'off':load>o.cap?'bad':(dscOn&&c.req>o.cap)?'warn':'ok';
     return {p,i,o,c,r,dscOn,bpp,load,pbn,slots,st};
   });
   const act=ports.filter(x=>x.p.on);
   const sum=act.reduce((a,x)=>a+x.slots,0);
-  return {rx,rate,bw,perSlot,ports,act,sum,avail:rx.slots,pass:sum<=rx.slots,
+  return {rx,rate,bw,perSlot,fec,ports,act,sum,avail:rx.slots,pass:sum<=rx.slots,
     total:act.reduce((a,x)=>a+x.load,0),pbn:act.reduce((a,x)=>a+x.pbn,0)};
 }
 
@@ -411,7 +416,7 @@ function renderMST(){
   });
   const m=mstCalc(), cls=m.pass?'ok':'bad';
   $('rxLabel').textContent=`${m.rx.t} · ${m.rate[1]} · ${S.lanes}L`;
-  $('rxHint').textContent=`有效頻寬 ${m.bw.toFixed(2)} Gbps · ${m.avail} slots · 每 slot ${m.perSlot.toFixed(1)} PBN`;
+    $('rxHint').textContent=`${m.bw} MBps · ${m.avail} slots · 每 slot ${m.perSlot.toFixed(2)} PBN · FEC ${m.fec?'開（×100/97）':S.rxGen==='dp14'?'關（×1.006）':'含於 128b/132b（×1.006）'}`;
   $('mstResults').innerHTML=m.ports.map(x=>item(x.st,`Port ${x.i+1} · ${x.o.t}`,
     {ok:'原生支援',warn:'已用 DSC',bad:'超過上限',off:'已關閉'}[x.st],x.p.on?x.load/x.o.cap*100:0,
     [`${x.p.w}×${x.p.h} @ ${x.p.hz}Hz · ${x.bpp.toFixed(1)} bpp${x.dscOn?`（DSC ${x.r.t}）`:''}`,
