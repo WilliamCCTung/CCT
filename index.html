@@ -75,7 +75,7 @@ label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
   <h1>DP / HDMI <span>頻寬計算機</span></h1>
   <button id="installBtn">⬇ 安裝</button>
 
-  <section class="card"><h2>傳輸模式 <small>v11</small></h2><div class="seg" id="modeSeg"></div></section>
+  <section class="card"><h2>傳輸模式 <small>v13</small></h2><div class="seg" id="modeSeg"></div></section>
 
   <section class="card mst-only">
     <h2>DP RX 規格 <small id="rxLabel"></small></h2>
@@ -133,7 +133,7 @@ label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
   <section class="card mst-only"><h2>總頻寬計算 <small id="totLabel"></small></h2><div class="tgrid" id="totalBox"></div></section>
 
   <p class="foot">※ 綠：支援；黃：需 / 已用 DSC；紅：超過上限；灰：關閉。MST 以 Time Slot 判定（加總 ≤ 上限為 Pass）。
-    結果為理論估算，實際相容性取決於裝置、線材與 EDID。</p>
+    PBN：FEC 開啟時 ×100/97，否則 ×1.006。結果為理論估算，實際相容性取決於裝置、線材與 EDID。</p>
 </div>
 
 <div class="dock"><div class="dock-in">
@@ -155,7 +155,7 @@ label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
     if(window.appReady) return;
     var d=document.createElement('div');
     d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:999;background:#b00020;color:#fff;padding:50px 12px 12px;font-size:14px';
-    d.textContent='主程式未執行：'+(last||'檔案可能不完整，請確認最後一行是 END v11');
+    d.textContent='主程式未執行：'+(last||'檔案可能不完整，請確認最後一行是 END v13');
     document.body.appendChild(d);
   });
 })();
@@ -196,7 +196,7 @@ const TABLE={
   },
   r2:{'3840x2160@240':2285.203,'3840x2160@144':1306.206,'3840x2160@30':257.661}
 };
-// CTA-861 總點數：[Pixel Clock, Htotal, Vtotal]
+// CTA-861：[Pixel Clock, Htotal, Vtotal]
 const CTA_DOC={   // Table 1 截圖
   '1280x720@24':[59.4,3300,750],'1280x720@25':[74.25,3960,750],'1280x720@30':[74.25,3300,750],'1280x720@48':[90,2500,750],
   '1920x1080@24':[74.25,2750,1125],'1920x1080@25':[74.25,2640,1125],'1920x1080@30':[74.25,2200,1125],'1920x1080@48':[148.5,2750,1125],
@@ -220,6 +220,7 @@ const LINKS=[
   ['DP 1.2 HBR2',17.28,false,'DP1.2',true],['DP 1.4 HBR3',25.92,true,'DP1.4',true],['DP 2.1 UHBR10',38.69,true,'U10',true],
   ['DP 2.1 UHBR13.5',52.22,true,'U13.5',true],['DP 2.1 UHBR20',77.37,true,'U20',true]
 ];
+// rates: [key, 名稱, Gbps/lane, 4-lane MBps, 2-lane MBps]（Table 1-7）
 const RX={
   dp14:{t:'DP 1.4',slots:63,rates:[['rbr','RBR','1.62',648,324],['hbr','HBR','2.7',1080,540],
     ['hbr2','HBR2','5.4',2160,1080],['hbr3','HBR3','8.1',3240,1620]]},
@@ -344,6 +345,10 @@ function build(){
       <p class="hint" id="poh${i}"></p>
       <label class="lb">Color Space</label><div class="seg">${pbtns(CHROMA.map(c=>[c.k,c.t]),'ch')}</div>
       <label class="lb">Port DSC</label><div class="seg">${pbtns([[0,'DSC 關閉'],[1,'DSC 開啟']],'dsc')}</div>
+      <div id="pwarn${i}">
+        <p class="hint warn" id="pwt${i}"></p>
+        <button data-g="rxDsc" data-v="1" id="pwb${i}" style="width:100%">開啟 RX DSC</button>
+      </div>
       <div id="pds${i}">
         <label class="lb">DSC 壓縮比</label><div class="seg">${pbtns(DSC.map(o=>[o.k,o.t]),'dr')}</div>
         <label class="lb">Target BPP</label><div class="seg">${pbtns(TBPP.map(v=>[v,v+' bit']),'bpp')}</div>
@@ -414,6 +419,9 @@ function renderMST(){
     $('psv'+i).style.display=(p.oh==='r2'||p.oh==='r3')?'':'none';
     $('phs'+i).value=p.hb; $('poh'+i).textContent=OH_HINT[p.oh];
     $('pds'+i).classList.toggle('faded',!(S.rxDsc&&p.dsc&&o.dsc));
+    $('pwarn'+i).style.display=p.dsc&&!(S.rxDsc&&o.dsc)?'':'none';
+    $('pwt'+i).textContent=o.dsc?'⚠ RX DSC 目前關閉，下方設定不生效。':`⚠ ${o.t} 不支援 DSC，下方設定不生效。`;
+    $('pwb'+i).style.display=o.dsc?'':'none';
     $('pl'+i).textContent=`${p.w}×${p.h} @ ${p.hz}Hz`;
   });
   const m=mstCalc(), cls=m.pass?'ok':'bad';
@@ -422,7 +430,6 @@ function renderMST(){
   $('rxHint').textContent=`${m.bw} MBps · ${m.avail} slots · 每 slot ${m.perSlot.toFixed(2)} PBN · `+
     (S.rxGen!=='dp14'?'128b/132b 內建 FEC（×1.006）':m.fec?'FEC 開（×100/97）':'FEC 關（×1.006）')+
     (S.rxGen==='dp14'&&S.rxDsc&&!S.fec?' · ⚠ DP 1.4 使用 DSC 時必須啟用 FEC，目前僅供比較':'');
-
   $('mstResults').innerHTML=m.ports.map(x=>item(x.st,`Port ${x.i+1} · ${x.o.t}`,
     {ok:'原生支援',warn:'已用 DSC',bad:'超過上限',off:'已關閉'}[x.st],x.p.on?x.load/x.o.cap*100:0,
     [`${x.p.w}×${x.p.h} @ ${x.p.hz}Hz · ${x.bpp.toFixed(1)} bpp${x.dscOn?`（DSC ${x.r.t}）`:''}`,
@@ -503,7 +510,7 @@ function bind(){
       else if(['lanes','np','bpc','hz'].includes(g)) S[g]=+v;
       else if(g==='rxDsc'||g==='sv'||g==='fec') S[g]=v==='1';
       else S[g]=v;
-      if(g==='rxDsc'&&S.rxDsc) S.fec=true;
+      if(g==='rxDsc'&&S.rxDsc) S.fec=true;   // 開啟 DSC 時自動開啟 FEC
       if(g==='rxGen') S.rxRate=RX[v].rates.slice(-1)[0][0];
       if(['preset','hz','oh','sv'].includes(g)) S.pc=null;
     } else if(pf){
@@ -579,4 +586,4 @@ loadURL(); build(); bind(); render(); window.appReady=true; setupPWA();
 </script>
 </body>
 </html>
-<!-- END v11 -->
+<!-- END v13 -->
