@@ -186,4 +186,349 @@ const PRESETS=['1920x1080','2560x1440','3840x2160','5120x2880','7680x4320','3440
 const LINKS=[
   ['HDMI 1.4',8.16,false,'H1.4'],['HDMI 2.0',14.4,false,'H2.0'],['HDMI 2.1 FRL3',21.33,true,'FRL3'],
   ['HDMI 2.1 FRL4',28.44,true,'FRL4'],['HDMI 2.1 FRL5',35.56,true,'FRL5'],['HDMI 2.1 FRL6',42.67,true,'FRL6'],
-  ['DP
+  ['DP 1.2 HBR2',17.28,false,'DP1.2',true],['DP 1.4 HBR3',25.92,true,'DP1.4',true],['DP 2.1 UHBR10',38.69,true,'U10',true],
+  ['DP 2.1 UHBR13.5',52.22,true,'U13.5',true],['DP 2.1 UHBR20',77.37,true,'U20',true]
+];
+const RX={
+  dp14:{t:'DP 1.4',slots:63,rates:[['rbr','RBR','1.62',1.296],['hbr','HBR','2.7',2.16],['hbr2','HBR2','5.4',4.32],['hbr3','HBR3','8.1',6.48]]},
+  dp21:{t:'DP 2.1',slots:64,rates:[['u10','UHBR10','10',9.6725],['u135','UHBR13.5','13.5',13.055],['u20','UHBR20','20',19.3425]]}
+};
+const OUTS=[{k:'dp14',t:'DP1.4',cap:25.92,dsc:true},{k:'dp21',t:'DP2.1',cap:77.37,dsc:true},
+  {k:'tmds',t:'HDMI2.1 TMDS',cap:14.4,dsc:false},{k:'frl',t:'HDMI2.1 FRL',cap:42.67,dsc:true}];
+
+const defPort=()=>({out:'dp14',w:1920,h:1080,hz:60,ch:'444',dsc:false,on:true,bpp:8,dr:'3',oh:'r2',hb:80,pc:null,sv:false,cust:false});
+const S={mode:'sst',w:3840,h:2160,hz:60,ch:'444',oh:'r2',hb:80,pc:null,sv:false,bpc:8,dsc:'3',lanes:4,
+  rxGen:'dp14',rxRate:'hbr3',rxDsc:false,np:2,p:[0,1,2,3].map(defPort)};
+
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const find=(a,k)=>a.find(x=>x.k===k);
+const setVal=(id,v)=>{ if(document.activeElement!==$(id)) $(id).value=v; };
+const curRate=()=>RX[S.rxGen].rates.find(r=>r[0]===S.rxRate)||RX[S.rxGen].rates.slice(-1)[0];
+
+// ===== Timing =====
+function vsyncR1(w,h){
+  const near=a=>Math.abs(w/h-a)<0.02;
+  return near(4/3)?4:near(16/9)?5:near(16/10)?6:(near(5/4)||near(15/9))?7:10;
+}
+// 回傳 clk 單位為 MHz
+function timing(c){
+  const {w,h,hz,oh}=c;
+  if(oh==='none'){
+    const key=`${w}x${h}@${hz}`, doc=CTA_DOC[key], e=doc||CTA_GK[key];
+    if(e) return {clk:e[0],ht:e[1],vt:e[2],aw:w,mode:doc?'CTA-861':'CTA-861（通用知識）'};
+    return {clk:w*h*hz/1e6,ht:w,vt:h,aw:w,mode:'無 CTA-861 時序（僅有效像素）'};
+  }
+  const v3=oh==='r3'||oh==='r4';
+  const rate=v3?hz*(1+350/1e6):hz;
+  const aw=v3?Math.floor(w/8)*8:w;
+  const hblank=oh==='r1'?160:v3?c.hb:80;
+  let minUs=(c.sv&&(oh==='r2'||oh==='r3'))?300:460;
+  if(oh==='r4' && !(R4_GATE_266&&hz<=266)){
+    const pct=(h/80 < (1-0.08)/0.08)?80/h:0.08;
+    minUs=Math.max(50,pct*1e6/rate);
+  }
+  const hPeriod=(1e6/rate-minUs)/h;
+  const vmin=oh==='r1'?3+vsyncR1(w,h)+6:1+8+6;
+  const vb=Math.max(Math.ceil(minUs/hPeriod),vmin);
+  const ht=aw+hblank, vt=h+vb;
+  let clk=rate*vt*ht/1e6;
+  if(oh==='r2') clk=Math.floor(clk*1000+1e-6)/1000;
+  if(v3) clk=Math.ceil(clk*1000-1e-6)/1000;
+  const sv=c.sv&&(oh==='r2'||oh==='r3');
+  return {clk,ht,vt,aw,mode:find(OH,oh).t+(sv?' · 300µs':'')};
+}
+function calc(c){
+  const t=timing(c), custom=c.pc!==null, clk=custom?c.pc:t.clk;
+  const bppRaw=S.bpc*3*find(CHROMA,c.ch).f;
+  return {t,custom,clk,bppRaw,req:clk*bppRaw/1000};
+}
+function mstCalc(){
+  const rx=RX[S.rxGen], rate=curRate(), bw=rate[3]*S.lanes;
+  const perSlot=bw*1000/6.75/64;
+  const ports=S.p.slice(0,S.np).map((p,i)=>{
+    const o=find(OUTS,p.out), c=calc(p), r=find(DSC,p.dr);
+    const dscOn=S.rxDsc&&p.dsc&&o.dsc;
+    const bpp=dscOn?Math.min(c.bppRaw,Math.max(p.bpp,c.bppRaw/r.v)):c.bppRaw;
+    const load=c.clk*bpp/1000;
+    const pbn=Math.ceil(c.clk*bpp*1.006/6.75-1e-9);
+    const slots=Math.max(1,Math.ceil(pbn/perSlot-1e-9));
+    const st=!p.on?'off':load>o.cap?'bad':(dscOn&&c.req>o.cap)?'warn':'ok';
+    return {p,i,o,c,r,dscOn,bpp,load,pbn,slots,st};
+  });
+  const act=ports.filter(x=>x.p.on);
+  const sum=act.reduce((a,x)=>a+x.slots,0);
+  return {rx,rate,bw,perSlot,ports,act,sum,avail:rx.slots,pass:sum<=rx.slots,
+    total:act.reduce((a,x)=>a+x.load,0),pbn:act.reduce((a,x)=>a+x.pbn,0)};
+}
+
+// ===== 控制項 =====
+const btns=(list,g)=>list.map(([v,t])=>`<button data-g="${g}" data-v="${v}">${t}</button>`).join('');
+const pbtns=(list,f)=>list.map(([v,t])=>`<button data-pf="${f}" data-v="${v}">${t}</button>`).join('');
+const hbOpts=HB.map(v=>`<option value="${v}">${v} px</option>`).join('');
+function build(){
+  $('modeSeg').innerHTML=btns([['sst','SST 單一串流'],['mst','MST 多串流']],'mode');
+  $('rxGenSeg').innerHTML=btns(Object.keys(RX).map(k=>[k,RX[k].t]),'rxGen');
+  $('laneSeg').innerHTML=$('laneSegS').innerHTML=btns(LANES.map(n=>[n,n+' Lane']),'lanes');
+  $('rxDscSeg').innerHTML=btns([[0,'DSC 關閉'],[1,'DSC 開啟']],'rxDsc');
+  $('npSeg').innerHTML=btns([1,2,3,4].map(n=>[n,n+' Port']),'np');
+  $('dscSeg').innerHTML=btns(DSC.map(o=>[o.k,o.t]),'dsc');
+  $('presets').innerHTML=btns(PRESETS.map(r=>[r,r.replace('x','×')]),'preset');
+  $('hzChips').innerHTML=btns(HZ_LIST.map(v=>[v,v]),'hz');
+  $('bpcSeg').innerHTML=btns(BPC.map(v=>[v,v+'-bit']),'bpc');
+  $('chromaSeg').innerHTML=btns(CHROMA.map(c=>[c.k,c.t]),'ch');
+  $('ohSeg').innerHTML=btns(OH.map(o=>[o.k,o.t]),'oh');
+  $('svSeg').innerHTML=btns([[0,'460 µs'],[1,'300 µs']],'sv');
+  $('hb').innerHTML=hbOpts;
+  $('portCards').innerHTML=[0,1,2,3].map(i=>`
+  <section class="card pcard" id="pc${i}" data-pi="${i}">
+    <h2>Port ${i+1} <small id="pl${i}"></small></h2>
+    <div class="seg">${pbtns([[1,'開啟'],[0,'關閉']],'on')}</div>
+    <div class="pbody">
+      <label class="lb">Output Spec</label><div class="grid g2">${pbtns(OUTS.map(o=>[o.k,o.t]),'out')}</div>
+      <label class="lb">Resolution</label>
+      <select id="res${i}" data-pf="res">${PRES.map(r=>`<option value="${r}">${r.replace('x','×')}</option>`).join('')}<option value="custom">自訂解析度…</option></select>
+      <div class="row" id="cust${i}">
+        <div><label class="lb">寬 (px)</label><input id="pw${i}" data-pf="w" type="number"></div>
+        <div><label class="lb">高 (px)</label><input id="ph${i}" data-pf="h" type="number"></div>
+      </div>
+      <label class="lb">Refresh Rate (Hz)</label><div class="grid">${pbtns(PORT_HZ.map(v=>[v,v+' Hz']),'hz')}</div>
+      <label class="lb">自訂更新率 (Hz)</label><input id="phz${i}" data-pf="hz" type="number">
+      <label class="lb">Pixel Clock (MHz)</label>
+      <div class="row"><input id="ppc${i}" data-pf="pc" type="number" step="0.001"><button data-pf="pcauto">自動</button></div>
+      <p class="hint" id="ppn${i}"></p>
+      <label class="lb">Overhead</label><div class="grid">${pbtns(OH.map(o=>[o.k,o.t]),'oh')}</div>
+      <div id="phb${i}"><label class="lb">水平消隱 (px)</label><select id="phs${i}" data-pf="hb">${hbOpts}</select></div>
+      <div id="psv${i}"><label class="lb">最小垂直消隱</label><div class="seg">${pbtns([[0,'460 µs'],[1,'300 µs']],'sv')}</div></div>
+      <p class="hint" id="poh${i}"></p>
+      <label class="lb">Color Space</label><div class="seg">${pbtns(CHROMA.map(c=>[c.k,c.t]),'ch')}</div>
+      <label class="lb">Port DSC</label><div class="seg">${pbtns([[0,'DSC 關閉'],[1,'DSC 開啟']],'dsc')}</div>
+      <div id="pds${i}">
+        <label class="lb">DSC 壓縮比</label><div class="seg">${pbtns(DSC.map(o=>[o.k,o.t]),'dr')}</div>
+        <label class="lb">Target BPP</label><div class="seg">${pbtns(TBPP.map(v=>[v,v+' bit']),'bpp')}</div>
+      </div>
+    </div>
+  </section>`).join('');
+}
+
+// ===== 畫面 =====
+const item=(st,name,tag,pct,lines)=>`<div class="item">
+  <div class="top ${st}"><span class="lamp"></span><span class="name" style="color:var(--text)">${name}</span><span class="tag">${tag}</span></div>
+  <div class="bar ${st}"><div style="width:${Math.min(100,pct).toFixed(1)}%"></div></div>
+  ${lines.map(l=>`<div class="meta">${l}</div>`).join('')}</div>`;
+const cell=(k,v,cls='')=>`<div class="tcell ${cls}"><span>${k}</span><b>${v}</b></div>`;
+const dots=a=>{ $('dots').innerHTML=a.map(([n,st])=>`<div class="${st}"><i class="lamp"></i><span>${n}</span></div>`).join(''); };
+
+function render(){
+  document.body.classList.toggle('mst',S.mode==='mst');
+  document.querySelectorAll('[data-g]').forEach(b=>{
+    const g=b.dataset.g, v=g==='preset'?`${S.w}x${S.h}`:typeof S[g]==='boolean'?+S[g]:S[g];
+    b.classList.toggle('on',String(v)===b.dataset.v);
+  });
+  S.mode==='mst'?renderMST():renderSST();
+  scheduleURL();
+}
+function renderSST(){
+  const c=calc(S), t=c.t, d=find(DSC,S.dsc);
+  setVal('w',S.w); setVal('h',S.h); setVal('hz',S.hz); setVal('hzRange',clamp(S.hz,24,500));
+  setVal('pc',c.custom?S.pc:c.clk.toFixed(3)); $('pc').classList.toggle('custom',c.custom);
+  $('pcHint').textContent=c.custom?`自訂值（自動值 ${t.clk.toFixed(3)} MHz）`:`自動：${t.mode}`;
+  $('resLabel').textContent=`${S.w}×${S.h} @ ${S.hz}Hz`;
+  $('ohHB').style.display=(S.oh==='r3'||S.oh==='r4')?'':'none';
+  $('ohSV').style.display=(S.oh==='r2'||S.oh==='r3')?'':'none';
+  $('hb').value=S.hb; $('ohHint').textContent=OH_HINT[S.oh];
+  $('tMode').textContent=t.mode;
+  $('timing').innerHTML=cell('Htotal',t.ht)+cell('Vtotal',t.vt)+cell('H Blank',t.ht-t.aw)+cell('V Blank',t.vt-S.h)+
+    cell('行頻 (kHz)',(c.clk*1000/t.ht).toFixed(2))+cell('Pixel Clock (MHz)',c.clk.toFixed(3));
+  const st=[];
+  $('results').innerHTML=LINKS.map(([name,max,dsc,short,lane])=>{
+    const mx=lane?max*S.lanes/4:max;
+    const s=c.req<=mx?'ok':(dsc&&c.req/d.v<=mx)?'warn':'bad';
+    st.push([short,s]);
+    return item(s,name+(lane?` · ${S.lanes}L`:''),{ok:'原生支援',warn:'需開啟 DSC',bad:'超過上限'}[s],c.req/mx*100,
+      [`需 ${c.req.toFixed(2)} / 上限 ${mx.toFixed(2)} Gbps`+(s==='warn'?` · DSC 後 ${(c.req/d.v).toFixed(2)}`:'')]);
+  }).join('');
+  dots(st);
+  $('reqBig').textContent=c.req.toFixed(2);
+  $('dockSub').textContent=`${t.mode} · ${c.clk.toFixed(2)} MHz${c.custom?'（自訂）':''}`;
+}
+function renderMST(){
+  const rx=RX[S.rxGen];
+  $('rxRates').innerHTML=rx.rates.map(r=>`<button data-g="rxRate" data-v="${r[0]}" class="${r[0]===S.rxRate?'on':''}">${r[1]}<i>${r[2]} Gbps</i></button>`).join('');
+  S.p.forEach((p,i)=>{
+    $('pc'+i).style.display=i<S.np?'':'none';
+    $('pc'+i).classList.toggle('poff',!p.on);
+    $('pc'+i).querySelectorAll('button[data-pf]').forEach(b=>{
+      const v=p[b.dataset.pf];
+      b.classList.toggle('on',String(typeof v==='boolean'?+v:v)===b.dataset.v);
+    });
+    const key=`${p.w}x${p.h}`, custom=p.cust||!PRES.includes(key), c=calc(p), o=find(OUTS,p.out);
+    $('res'+i).value=custom?'custom':key; $('cust'+i).style.display=custom?'':'none';
+    setVal('pw'+i,p.w); setVal('ph'+i,p.h); setVal('phz'+i,p.hz);
+    setVal('ppc'+i,c.custom?p.pc:c.clk.toFixed(3)); $('ppc'+i).classList.toggle('custom',c.custom);
+    $('ppn'+i).textContent=c.custom?`自訂值（自動值 ${c.t.clk.toFixed(3)} MHz）`:`自動：${c.t.mode}，${c.t.ht} × ${c.t.vt}`;
+    $('phb'+i).style.display=(p.oh==='r3'||p.oh==='r4')?'':'none';
+    $('psv'+i).style.display=(p.oh==='r2'||p.oh==='r3')?'':'none';
+    $('phs'+i).value=p.hb; $('poh'+i).textContent=OH_HINT[p.oh];
+    $('pds'+i).classList.toggle('faded',!(S.rxDsc&&p.dsc&&o.dsc));
+    $('pl'+i).textContent=`${p.w}×${p.h} @ ${p.hz}Hz`;
+  });
+  const m=mstCalc(), cls=m.pass?'ok':'bad';
+  $('rxLabel').textContent=`${m.rx.t} · ${m.rate[1]} · ${S.lanes}L`;
+  $('rxHint').textContent=`有效頻寬 ${m.bw.toFixed(2)} Gbps · ${m.avail} slots · 每 slot ${m.perSlot.toFixed(1)} PBN`;
+  $('mstResults').innerHTML=m.ports.map(x=>item(x.st,`Port ${x.i+1} · ${x.o.t}`,
+    {ok:'原生支援',warn:'已用 DSC',bad:'超過上限',off:'已關閉'}[x.st],x.p.on?x.load/x.o.cap*100:0,
+    [`${x.p.w}×${x.p.h} @ ${x.p.hz}Hz · ${x.bpp.toFixed(1)} bpp${x.dscOn?`（DSC ${x.r.t}）`:''}`,
+     `${x.c.t.mode} · ${x.c.clk.toFixed(3)} MHz${x.c.custom?'（自訂）':''}`,
+     `需 ${x.load.toFixed(2)} / 上限 ${x.o.cap} Gbps · ${x.p.on?`${x.slots} slots · ${x.pbn} PBN`:'不計入'}`,
+     x.p.dsc&&!x.dscOn?'⚠ DSC 未生效（RX DSC 關閉或輸出不支援）':''])).join('');
+  $('totLabel').textContent=`${m.act.length} / ${S.np} Ports 啟用`;
+  $('totalBox').innerHTML=cell('MST Time Slot 上限',m.avail)+cell('Ports Time Slot 加總',m.sum,cls)+
+    cell('剩餘 / 超出',m.avail-m.sum,cls)+cell('PBN 加總（參考）',m.pbn)+
+    cell('判定（加總 ≤ 上限）',m.pass?'Pass':'Fail',`wide verdict ${cls}`);
+  dots([['RX',cls],...m.ports.map(x=>['P'+(x.i+1),x.st])]);
+  $('reqBig').textContent=m.total.toFixed(2);
+  $('dockSub').textContent=`Slots ${m.sum}/${m.avail} · ${m.pass?'Pass':'Fail'}`;
+}
+
+// ===== 分享連結 =====
+const PF=['out','w','h','hz','ch','dsc','on','bpp','dr','oh','hb','pc','sv'];
+function buildURL(){
+  const q={m:S.mode,w:S.w,h:S.h,hz:S.hz,bpc:S.bpc,ch:S.ch,oh:S.oh,hb:S.hb,sv:+S.sv,dsc:S.dsc,ln:S.lanes,
+    rx:S.rxGen,rr:S.rxRate,rd:+S.rxDsc,np:S.np};
+  if(S.pc!==null) q.pc=S.pc;
+  S.p.forEach((p,i)=>{ q['p'+(i+1)]=PF.map(f=>typeof p[f]==='boolean'?+p[f]:p[f]===null?'':p[f]).join('_'); });
+  return location.href.split(/[?#]/)[0]+'?'+new URLSearchParams(q);
+}
+let urlTimer;
+function scheduleURL(){
+  clearTimeout(urlTimer);
+  urlTimer=setTimeout(()=>{ try{history.replaceState(null,'',buildURL());}catch(e){} },300);
+}
+// 驗證並寫入單一欄位（URL 與輸入框共用）
+function put(o,f,v){
+  if(v===undefined||v===null||v==='') return;
+  const range={w:[320,16384],h:[240,8640],hz:[24,1000],pc:[1,10000]}[f];
+  if(range){ const n=parseFloat(v); if(n>0) o[f]=clamp(f==='pc'?n:Math.round(n),...range); return; }
+  if(f==='oh') v={cvt:'r2',safe:'r4'}[v]||v;
+  if(f==='dsc'&&o!==S||f==='on'||f==='sv'){ o[f]=v==='1'; return; }
+  const list={ch:CHROMA.map(x=>x.k),oh:OH.map(x=>x.k),hb:HB,bpp:TBPP,dr:DSC.map(x=>x.k),dsc:DSC.map(x=>x.k),out:OUTS.map(x=>x.k)}[f];
+  const hit=list.find(x=>String(x)===v);
+  if(hit!==undefined) o[f]=hit;
+}
+function loadURL(){
+  const q=new URLSearchParams(location.search);
+  ['w','h','hz','pc','ch','oh','hb','sv','dsc'].forEach(f=>put(S,f,q.get(f)));
+  if(q.get('m')==='mst') S.mode='mst';
+  if(BPC.includes(+q.get('bpc'))) S.bpc=+q.get('bpc');
+  if(LANES.includes(+q.get('ln'))) S.lanes=+q.get('ln');
+  if(RX[q.get('rx')]) S.rxGen=q.get('rx');
+  S.rxRate=q.get('rr')||S.rxRate; S.rxRate=curRate()[0];
+  S.rxDsc=q.get('rd')==='1';
+  if([1,2,3,4].includes(+q.get('np'))) S.np=+q.get('np');
+  S.p.forEach((p,i)=>{
+    const v=q.get('p'+(i+1)); if(!v) return;
+    const a=v.split(v.includes('_')?'_':'.');
+    PF.forEach((f,j)=>put(p,f,a[j]));
+  });
+}
+function toast(msg){
+  $('toast').textContent=msg; $('toast').classList.add('show');
+  setTimeout(()=>$('toast').classList.remove('show'),2000);
+}
+async function share(){
+  const url=buildURL();
+  if(navigator.share){
+    try{ await navigator.share({title:'DP / HDMI 頻寬計算機',url}); return; }
+    catch(e){ if(e.name==='AbortError') return; }
+  }
+  try{ await navigator.clipboard.writeText(url); toast('連結已複製'); }
+  catch(e){ prompt('請手動複製連結：',url); }
+}
+
+// ===== 事件 =====
+function bind(){
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    const {g,pf,v}=b.dataset;
+    if(g){
+      if(g==='preset'){ [S.w,S.h]=v.split('x').map(Number); }
+      else if(['lanes','np','bpc','hz'].includes(g)) S[g]=+v;
+      else if(g==='rxDsc'||g==='sv') S[g]=v==='1';
+      else S[g]=v;
+      if(g==='rxGen') S.rxRate=RX[v].rates.slice(-1)[0][0];
+      if(['preset','hz','oh','sv'].includes(g)) S.pc=null;
+    } else if(pf){
+      const p=S.p[b.closest('.pcard').dataset.pi];
+      if(pf==='pcauto') p.pc=null;
+      else {
+        if(['on','dsc','sv'].includes(pf)) p[pf]=v==='1';
+        else p[pf]=['hz','bpp'].includes(pf)?+v:v;
+        if(['hz','oh','sv'].includes(pf)) p.pc=null;
+      }
+    } else return;
+    render();
+  });
+  document.addEventListener('change',e=>{
+    const el=e.target;
+    if(el.id==='hb'){ S.hb=+el.value; S.pc=null; render(); return; }
+    const card=el.closest('.pcard');
+    if(!card||el.tagName!=='SELECT') return;
+    const p=S.p[card.dataset.pi];
+    if(el.dataset.pf==='res'){
+      p.cust=el.value==='custom';
+      if(!p.cust) [p.w,p.h]=el.value.split('x').map(Number);
+    } else p.hb=+el.value;
+    p.pc=null; render();
+  });
+  document.addEventListener('input',e=>{
+    const el=e.target; if(el.tagName!=='INPUT') return;
+    const card=el.closest('.pcard');
+    const o=card?S.p[card.dataset.pi]:S;
+    const f=card?el.dataset.pf:(el.id==='hzRange'?'hz':el.id);
+    const n=parseFloat(el.value);
+    const min={w:320,h:240,hz:24,pc:1}[f];
+    if(!(n>=min)) return;
+    put(o,f,el.value);
+    if(f!=='pc') o.pc=null;
+    render();
+  });
+  document.addEventListener('focusout',e=>{ if(e.target.tagName==='INPUT') setTimeout(render,0); });
+  const step=d=>{ S.hz=clamp(S.hz+d,24,1000); S.pc=null; render(); };
+  $('hzMinus').onclick=()=>step(-1);
+  $('hzPlus').onclick=()=>step(1);
+  $('pcAuto').onclick=()=>{ S.pc=null; render(); };
+  $('shareBtn').onclick=share;
+}
+
+// ===== PWA =====
+function makeIcon(n){
+  const c=document.createElement('canvas'); c.width=c.height=n;
+  const g=c.getContext('2d');
+  g.fillStyle='#0b1020'; g.fillRect(0,0,n,n);
+  g.fillStyle='#7b61ff'; g.fillRect(n*.1,n*.1,n*.8,n*.8);
+  g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle';
+  g.font=`800 ${n*.3}px sans-serif`; g.fillText('DP',n/2,n/2);
+  return c.toDataURL('image/png');
+}
+function setupPWA(){
+  const link=(rel,href)=>{ const l=document.createElement('link'); l.rel=rel; l.href=href; document.head.appendChild(l); };
+  const i192=makeIcon(192), i512=makeIcon(512);
+  link('apple-touch-icon',i192);
+  if(!/^https?:$/.test(location.protocol)) return;
+  const base=location.origin+location.pathname;
+  const mf={name:'DP / HDMI 頻寬計算機',short_name:'頻寬計算機',start_url:base,scope:base.replace(/[^/]*$/,''),
+    display:'standalone',background_color:'#0b1020',theme_color:'#0b1020',
+    icons:[{src:i192,sizes:'192x192',type:'image/png'},{src:i512,sizes:'512x512',type:'image/png'}]};
+  link('manifest',URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'})));
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  let deferred=null;
+  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferred=e; $('installBtn').style.display='block'; });
+  $('installBtn').onclick=()=>{ if(deferred) deferred.prompt(); deferred=null; $('installBtn').style.display='none'; };
+}
+
+loadURL(); build(); bind(); render(); setupPWA();
+})();
+</script>
+</body>
+</html>
