@@ -4,9 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="頻寬計算機">
 <title>DP / HDMI 頻寬計算機</title>
 <style>
@@ -77,7 +75,7 @@ label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
   <h1>DP / HDMI <span>頻寬計算機</span></h1>
   <button id="installBtn">⬇ 安裝</button>
 
-  <section class="card"><h2>傳輸模式</h2><div class="seg" id="modeSeg"></div></section>
+  <section class="card"><h2>傳輸模式 <small>v11</small></h2><div class="seg" id="modeSeg"></div></section>
 
   <section class="card mst-only">
     <h2>DP RX 規格 <small id="rxLabel"></small></h2>
@@ -148,16 +146,32 @@ label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
 <div id="toast"></div>
 
 <script>
+// 錯誤偵測：主程式未執行時，於頁面上方顯示原因
+(function(){
+  var last='';
+  window.addEventListener('error',function(e){ last=e.message+'（行 '+e.lineno+'，欄 '+e.colno+'）'; });
+  window.addEventListener('load',function(){
+    if(window.appReady) return;
+    var d=document.createElement('div');
+    d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:999;background:#b00020;color:#fff;padding:50px 12px 12px;font-size:14px';
+    d.textContent='主程式未執行：'+(last||'檔案可能不完整，請確認最後一行是 END v11');
+    document.body.appendChild(d);
+  });
+})();
+</script>
+
+<script>
 (() => {
 'use strict';
 const R4_GATE_266 = false;  // true：R4 在 266 Hz（含）以下改用 460 µs
 
-const BPC=[8,10,12], TBPP=[8,10,12], LANES=[2,4], PORT_HZ=[30,60,120,144,240,480], HZ_LIST=[60,120,144,165,240,360];
+const BPC=[8,10,12], TBPP=[8,10,12], LANES=[2,4];
+const PORT_HZ=[30,60,100,120,144,240,480], HZ_LIST=[30,60,100,120,144,165,240,360];
 const CHROMA=[{k:'444',t:'4:4:4',f:1},{k:'422',t:'4:2:2',f:0.6667},{k:'420',t:'4:2:0',f:0.5}];
 const OH=[{k:'none',t:'不計'},{k:'r1',t:'CVT-R1'},{k:'r2',t:'CVT-R2'},{k:'r3',t:'CVT-R3'},{k:'r4',t:'CVT-R4'}];
 const OH_HINT={
-  none:'採 CTA-861 Pixel Clock；查無時序時僅計有效像素。',
-  r1:'RB v1：水平消隱 160，最小垂直消隱 460 µs（估算）。',
+  none:'採指定數據或 CTA-861 Pixel Clock；查無時僅計有效像素。',
+  r1:'RB v1：水平消隱 160，Pixel Clock 向下取至 0.25 MHz。',
   r2:'RB v2：水平消隱 80，Pixel Clock 向下取至 0.001 MHz。',
   r3:'RB v3：寬度取 8 的倍數、更新率 +350 ppm、Pixel Clock 向上取整。',
   r4:'RB v4（依變更申請文件）：依畫面週期比例決定垂直消隱。'
@@ -165,13 +179,29 @@ const OH_HINT={
 const HB=[]; for(let v=80;v<=200;v+=8) HB.push(v);
 const DSC=[{k:'3',v:3,t:'3:1'},{k:'2.4',v:2.4,t:'2.4:1'}];
 
-// CTA-861：[Pixel Clock MHz, Htotal, Vtotal]
-const CTA_DOC={   // 使用者提供的 Table 1 截圖
+// 使用者指定的 Pixel Clock (MHz)
+const TABLE={
+  none:{
+    '7680x4320@120':4752,'7680x4320@100':4752,'7680x4320@60':2376,'7680x4320@30':1188,
+    '3840x2160@120':1188,'3840x2160@100':1188,'3840x2160@60':594,'3840x2160@30':297,
+    '1920x1080@120':297,'1920x1080@100':297,'1920x1080@60':148.5,
+    '1600x900@60':118.25,'1440x900@60':106.5,'1280x720@60':74.25,
+    '1024x768@60':63.5,'800x600@60':38.25,'640x480@60':25.175
+  },
+  r1:{
+    '6144x3456@60':1344.5,'5120x2880@60':938.25,'5120x2160@60':715.5,
+    '3840x2160@240':2331.75,'3840x2160@144':1332.75,'3840x2160@60':533.25,'3840x2160@30':262.75,
+    '3440x1440@60':319.75,'2560x1440@60':241.5,'1920x1080@240':606.5,'1920x1080@144':346.5
+  },
+  r2:{'3840x2160@240':2285.203,'3840x2160@144':1306.206,'3840x2160@30':257.661}
+};
+// CTA-861 總點數：[Pixel Clock, Htotal, Vtotal]
+const CTA_DOC={   // Table 1 截圖
   '1280x720@24':[59.4,3300,750],'1280x720@25':[74.25,3960,750],'1280x720@30':[74.25,3300,750],'1280x720@48':[90,2500,750],
   '1920x1080@24':[74.25,2750,1125],'1920x1080@25':[74.25,2640,1125],'1920x1080@30':[74.25,2200,1125],'1920x1080@48':[148.5,2750,1125],
   '1680x720@24':[59.4,3300,750]
 };
-const CTA_GK={    // 通用知識補充，尚未以使用者文件核對
+const CTA_GK={    // 通用知識
   '1280x720@50':[74.25,1980,750],'1280x720@60':[74.25,1650,750],'1280x720@100':[148.5,1980,750],'1280x720@120':[148.5,1650,750],
   '1920x1080@50':[148.5,2640,1125],'1920x1080@60':[148.5,2200,1125],'1920x1080@100':[297,2640,1125],'1920x1080@120':[297,2200,1125],
   '2560x1080@60':[198,3000,1100],
@@ -180,9 +210,9 @@ const CTA_GK={    // 通用知識補充，尚未以使用者文件核對
   '7680x4320@30':[1188,9000,4400],'7680x4320@60':[2376,9000,4400],'7680x4320@120':[4752,8800,4500]
 };
 
-const PRES=['1280x720','1680x720','1920x1080','2560x1080','2560x1440','3440x1440','3840x1600',
-  '3840x2160','5120x1440','5120x2160','5120x2880','7680x4320'];
-const PRESETS=['1920x1080','2560x1440','3840x2160','5120x2880','7680x4320','3440x1440'];
+const PRES=['640x480','800x600','1024x768','1280x720','1440x900','1600x900','1680x720','1920x1080','2560x1080',
+  '2560x1440','3440x1440','3840x1600','3840x2160','5120x1440','5120x2160','5120x2880','6144x3456','7680x4320'];
+const PRESETS=['1280x720','1920x1080','2560x1440','3440x1440','3840x2160','5120x2160','5120x2880','6144x3456','7680x4320'];
 const LINKS=[
   ['HDMI 1.4',8.16,false,'H1.4'],['HDMI 2.0',14.4,false,'H2.0'],['HDMI 2.1 FRL3',21.33,true,'FRL3'],
   ['HDMI 2.1 FRL4',28.44,true,'FRL4'],['HDMI 2.1 FRL5',35.56,true,'FRL5'],['HDMI 2.1 FRL6',42.67,true,'FRL6'],
@@ -211,32 +241,36 @@ function vsyncR1(w,h){
   const near=a=>Math.abs(w/h-a)<0.02;
   return near(4/3)?4:near(16/9)?5:near(16/10)?6:(near(5/4)||near(15/9))?7:10;
 }
-// 回傳 clk 單位為 MHz
 function timing(c){
-  const {w,h,hz,oh}=c;
+  const {w,h,hz,oh}=c, key=w+'x'+h+'@'+hz;
+  const sv=c.sv&&(oh==='r2'||oh==='r3');
+  const ref=TABLE[oh]?TABLE[oh][key]:undefined;
   if(oh==='none'){
-    const key=`${w}x${h}@${hz}`, doc=CTA_DOC[key], e=doc||CTA_GK[key];
-    if(e) return {clk:e[0],ht:e[1],vt:e[2],aw:w,mode:doc?'CTA-861':'CTA-861（通用知識）'};
-    return {clk:w*h*hz/1e6,ht:w,vt:h,aw:w,mode:'無 CTA-861 時序（僅有效像素）'};
+    const tot=CTA_DOC[key]||CTA_GK[key];
+    if(ref!==undefined||tot) return {clk:ref!==undefined?ref:tot[0],ht:tot?tot[1]:null,vt:tot?tot[2]:null,aw:w,
+      mode:ref!==undefined?'指定數據':CTA_DOC[key]?'CTA-861 截圖':'CTA-861（通用知識）'};
+    return {clk:w*h*hz/1e6,ht:w,vt:h,aw:w,mode:'無對照時序（僅有效像素）'};
   }
   const v3=oh==='r3'||oh==='r4';
   const rate=v3?hz*(1+350/1e6):hz;
   const aw=v3?Math.floor(w/8)*8:w;
   const hblank=oh==='r1'?160:v3?c.hb:80;
-  let minUs=(c.sv&&(oh==='r2'||oh==='r3'))?300:460;
+  let minUs=sv?300:460;
   if(oh==='r4' && !(R4_GATE_266&&hz<=266)){
-    const pct=(h/80 < (1-0.08)/0.08)?80/h:0.08;
+    const pct=(h/80<(1-0.08)/0.08)?80/h:0.08;
     minUs=Math.max(50,pct*1e6/rate);
   }
   const hPeriod=(1e6/rate-minUs)/h;
-  const vmin=oh==='r1'?3+vsyncR1(w,h)+6:1+8+6;
+  const vmin=oh==='r1'?3+vsyncR1(w,h)+6:15;
   const vb=Math.max(Math.ceil(minUs/hPeriod),vmin);
   const ht=aw+hblank, vt=h+vb;
   let clk=rate*vt*ht/1e6;
+  if(oh==='r1') clk=Math.floor(clk*4+1e-6)/4;
   if(oh==='r2') clk=Math.floor(clk*1000+1e-6)/1000;
   if(v3) clk=Math.ceil(clk*1000-1e-6)/1000;
-  const sv=c.sv&&(oh==='r2'||oh==='r3');
-  return {clk,ht,vt,aw,mode:find(OH,oh).t+(sv?' · 300µs':'')};
+  let mode=find(OH,oh).t+(sv?' · 300µs':'');
+  if(ref!==undefined&&!sv){ clk=ref; mode+=' · 指定數據'; }
+  return {clk,ht,vt,aw,mode};
 }
 function calc(c){
   const t=timing(c), custom=c.pc!==null, clk=custom?c.pc:t.clk;
@@ -321,15 +355,15 @@ const dots=a=>{ $('dots').innerHTML=a.map(([n,st])=>`<div class="${st}"><i class
 
 function render(){
   document.body.classList.toggle('mst',S.mode==='mst');
+  if(S.mode==='mst') renderMST(); else renderSST();
   document.querySelectorAll('[data-g]').forEach(b=>{
-    const g=b.dataset.g, v=g==='preset'?`${S.w}x${S.h}`:typeof S[g]==='boolean'?+S[g]:S[g];
+    const g=b.dataset.g, v=g==='preset'?S.w+'x'+S.h:typeof S[g]==='boolean'?+S[g]:S[g];
     b.classList.toggle('on',String(v)===b.dataset.v);
   });
-  S.mode==='mst'?renderMST():renderSST();
   scheduleURL();
 }
 function renderSST(){
-  const c=calc(S), t=c.t, d=find(DSC,S.dsc);
+  const c=calc(S), t=c.t, d=find(DSC,S.dsc), has=t.ht!==null;
   setVal('w',S.w); setVal('h',S.h); setVal('hz',S.hz); setVal('hzRange',clamp(S.hz,24,500));
   setVal('pc',c.custom?S.pc:c.clk.toFixed(3)); $('pc').classList.toggle('custom',c.custom);
   $('pcHint').textContent=c.custom?`自訂值（自動值 ${t.clk.toFixed(3)} MHz）`:`自動：${t.mode}`;
@@ -338,8 +372,9 @@ function renderSST(){
   $('ohSV').style.display=(S.oh==='r2'||S.oh==='r3')?'':'none';
   $('hb').value=S.hb; $('ohHint').textContent=OH_HINT[S.oh];
   $('tMode').textContent=t.mode;
-  $('timing').innerHTML=cell('Htotal',t.ht)+cell('Vtotal',t.vt)+cell('H Blank',t.ht-t.aw)+cell('V Blank',t.vt-S.h)+
-    cell('行頻 (kHz)',(c.clk*1000/t.ht).toFixed(2))+cell('Pixel Clock (MHz)',c.clk.toFixed(3));
+  $('timing').innerHTML=cell('Htotal',has?t.ht:'—')+cell('Vtotal',has?t.vt:'—')+
+    cell('H Blank',has?t.ht-t.aw:'—')+cell('V Blank',has?t.vt-S.h:'—')+
+    cell('行頻 (kHz)',has?(c.clk*1000/t.ht).toFixed(2):'—')+cell('Pixel Clock (MHz)',c.clk.toFixed(3));
   const st=[];
   $('results').innerHTML=LINKS.map(([name,max,dsc,short,lane])=>{
     const mx=lane?max*S.lanes/4:max;
@@ -354,7 +389,7 @@ function renderSST(){
 }
 function renderMST(){
   const rx=RX[S.rxGen];
-  $('rxRates').innerHTML=rx.rates.map(r=>`<button data-g="rxRate" data-v="${r[0]}" class="${r[0]===S.rxRate?'on':''}">${r[1]}<i>${r[2]} Gbps</i></button>`).join('');
+  $('rxRates').innerHTML=rx.rates.map(r=>`<button data-g="rxRate" data-v="${r[0]}">${r[1]}<i>${r[2]} Gbps</i></button>`).join('');
   S.p.forEach((p,i)=>{
     $('pc'+i).style.display=i<S.np?'':'none';
     $('pc'+i).classList.toggle('poff',!p.on);
@@ -362,11 +397,12 @@ function renderMST(){
       const v=p[b.dataset.pf];
       b.classList.toggle('on',String(typeof v==='boolean'?+v:v)===b.dataset.v);
     });
-    const key=`${p.w}x${p.h}`, custom=p.cust||!PRES.includes(key), c=calc(p), o=find(OUTS,p.out);
+    const key=p.w+'x'+p.h, custom=p.cust||!PRES.includes(key), c=calc(p), o=find(OUTS,p.out);
     $('res'+i).value=custom?'custom':key; $('cust'+i).style.display=custom?'':'none';
     setVal('pw'+i,p.w); setVal('ph'+i,p.h); setVal('phz'+i,p.hz);
     setVal('ppc'+i,c.custom?p.pc:c.clk.toFixed(3)); $('ppc'+i).classList.toggle('custom',c.custom);
-    $('ppn'+i).textContent=c.custom?`自訂值（自動值 ${c.t.clk.toFixed(3)} MHz）`:`自動：${c.t.mode}，${c.t.ht} × ${c.t.vt}`;
+    $('ppn'+i).textContent=c.custom?`自訂值（自動值 ${c.t.clk.toFixed(3)} MHz）`:
+      `自動：${c.t.mode}`+(c.t.ht!==null?`，${c.t.ht} × ${c.t.vt}`:'');
     $('phb'+i).style.display=(p.oh==='r3'||p.oh==='r4')?'':'none';
     $('psv'+i).style.display=(p.oh==='r2'||p.oh==='r3')?'':'none';
     $('phs'+i).value=p.hb; $('poh'+i).textContent=OH_HINT[p.oh];
@@ -405,13 +441,12 @@ function scheduleURL(){
   clearTimeout(urlTimer);
   urlTimer=setTimeout(()=>{ try{history.replaceState(null,'',buildURL());}catch(e){} },300);
 }
-// 驗證並寫入單一欄位（URL 與輸入框共用）
 function put(o,f,v){
   if(v===undefined||v===null||v==='') return;
   const range={w:[320,16384],h:[240,8640],hz:[24,1000],pc:[1,10000]}[f];
-  if(range){ const n=parseFloat(v); if(n>0) o[f]=clamp(f==='pc'?n:Math.round(n),...range); return; }
+  if(range){ const n=parseFloat(v); if(n>0) o[f]=clamp(f==='pc'?n:Math.round(n),range[0],range[1]); return; }
   if(f==='oh') v={cvt:'r2',safe:'r4'}[v]||v;
-  if(f==='dsc'&&o!==S||f==='on'||f==='sv'){ o[f]=v==='1'; return; }
+  if((f==='dsc'&&o!==S)||f==='on'||f==='sv'){ o[f]=v==='1'; return; }
   const list={ch:CHROMA.map(x=>x.k),oh:OH.map(x=>x.k),hb:HB,bpp:TBPP,dr:DSC.map(x=>x.k),dsc:DSC.map(x=>x.k),out:OUTS.map(x=>x.k)}[f];
   const hit=list.find(x=>String(x)===v);
   if(hit!==undefined) o[f]=hit;
@@ -486,9 +521,8 @@ function bind(){
     const card=el.closest('.pcard');
     const o=card?S.p[card.dataset.pi]:S;
     const f=card?el.dataset.pf:(el.id==='hzRange'?'hz':el.id);
-    const n=parseFloat(el.value);
     const min={w:320,h:240,hz:24,pc:1}[f];
-    if(!(n>=min)) return;
+    if(!(parseFloat(el.value)>=min)) return;
     put(o,f,el.value);
     if(f!=='pc') o.pc=null;
     render();
@@ -527,8 +561,9 @@ function setupPWA(){
   $('installBtn').onclick=()=>{ if(deferred) deferred.prompt(); deferred=null; $('installBtn').style.display='none'; };
 }
 
-loadURL(); build(); bind(); render(); setupPWA();
+loadURL(); build(); bind(); render(); window.appReady=true; setupPWA();
 })();
 </script>
 </body>
 </html>
+<!-- END v11 -->
