@@ -71,6 +71,59 @@ label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
 </style>
 </head>
 <body>
+  <!-- ===== 登入頁面 ===== -->
+<style>
+  html.locked .wrap, html.locked .dock, html.locked #toast{display:none!important}
+  #login{display:none;position:fixed;inset:0;z-index:900;background:var(--bg);
+    align-items:center;justify-content:center;padding:20px}
+  html.locked #login{display:flex}
+  #login form{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:24px 18px;text-align:center}
+  #login h2{margin:0 0 4px;font-size:18px;color:var(--accent)}
+  #login p{margin:0 0 16px;font-size:13px;color:var(--sub)}
+  #login input{text-align:center;margin-bottom:10px}
+  #login button{width:100%;background:linear-gradient(135deg,var(--accent2),#3a86ff);border:0;font-weight:700}
+  #loginMsg{min-height:20px;margin:10px 0 0!important;color:var(--bad)!important}
+</style>
+
+<div id="login">
+  <form id="loginForm">
+    <h2>🔒 DP / HDMI 頻寬計算機</h2>
+    <p>請輸入密碼</p>
+    <input id="loginPw" type="password" placeholder="密碼" autocomplete="current-password"
+      autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button type="submit">登入</button>
+    <p id="loginMsg"></p>
+  </form>
+</div>
+
+<script>
+(function(){
+  var PASSWORD='Realtek';          // 要改密碼請改這裡
+  var KEY='bwCalcLogin';
+  var root=document.documentElement;
+  var ok=false;
+  try{ ok=sessionStorage.getItem(KEY)==='1'; }catch(e){}
+  if(!ok) root.classList.add('locked');
+
+  document.getElementById('loginForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var input=document.getElementById('loginPw');
+    if(input.value===PASSWORD){
+      try{ sessionStorage.setItem(KEY,'1'); }catch(err){}
+      input.blur();
+      root.classList.remove('locked');
+      window.scrollTo(0,0);
+    }else{
+      document.getElementById('loginMsg').textContent='密碼錯誤，請再試一次';
+      input.value='';
+      input.focus();
+    }
+  });
+})();
+</script>
+<!-- ===== 登入頁面結束 ===== -->
+
 <div class="wrap">
   <h1>DP / HDMI <span>頻寬計算機</span></h1>
   <button id="installBtn">⬇ 安裝</button>
