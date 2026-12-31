@@ -71,7 +71,7 @@ label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
 </style>
 </head>
 <body>
-  <!-- ===== 登入頁面 ===== -->
+<!-- ===== 登入頁面 ===== -->
 <style>
   html.locked .wrap, html.locked .dock, html.locked #toast{display:none!important}
   #login{display:none;position:fixed;inset:0;z-index:900;background:var(--bg);
@@ -92,37 +92,64 @@ label.lb{font-size:12px;color:var(--sub);display:block;margin:10px 0 4px}
     <p>請輸入密碼</p>
     <input id="loginPw" type="password" placeholder="密碼" autocomplete="current-password"
       autocapitalize="off" autocorrect="off" spellcheck="false">
-    <button type="submit">登入</button>
+    <button type="submit" id="loginBtn">登入</button>
     <p id="loginMsg"></p>
   </form>
 </div>
 
 <script>
 (function(){
-  var PASSWORD='Realtek';          // 要改密碼請改這裡
-  var KEY='bwCalcLogin';
+  var SALT='872007c6f8af515c5a7ef8bf617a4955';
+  var HASH='a060d297ff228c2c427d244d621b819f9453e8a2555f5acd695f9a5567fdc535';
+  var ITER=310000;
+  var KEY='bwCalcAuth';
   var root=document.documentElement;
+  var $=function(id){ return document.getElementById(id); };
+
   var ok=false;
-  try{ ok=sessionStorage.getItem(KEY)==='1'; }catch(e){}
+  try{ ok=sessionStorage.getItem(KEY)===HASH; }catch(e){}
   if(!ok) root.classList.add('locked');
 
-  document.getElementById('loginForm').addEventListener('submit',function(e){
+  function hexToBytes(h){
+    return new Uint8Array(h.match(/../g).map(function(x){ return parseInt(x,16); }));
+  }
+  function bytesToHex(buf){
+    return Array.from(new Uint8Array(buf),function(b){ return b.toString(16).padStart(2,'0'); }).join('');
+  }
+  async function derive(pw){
+    var key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+    var bits=await crypto.subtle.deriveBits(
+      {name:'PBKDF2',hash:'SHA-256',salt:hexToBytes(SALT),iterations:ITER},key,256);
+    return bytesToHex(bits);
+  }
+
+  $('loginForm').addEventListener('submit',async function(e){
     e.preventDefault();
-    var input=document.getElementById('loginPw');
-    if(input.value===PASSWORD){
-      try{ sessionStorage.setItem(KEY,'1'); }catch(err){}
-      input.blur();
-      root.classList.remove('locked');
-      window.scrollTo(0,0);
-    }else{
-      document.getElementById('loginMsg').textContent='密碼錯誤，請再試一次';
-      input.value='';
-      input.focus();
+    var input=$('loginPw'), btn=$('loginBtn'), msg=$('loginMsg');
+    if(!window.crypto||!crypto.subtle){
+      msg.textContent='此環境不支援加密功能，請使用 https 網址開啟';
+      return;
     }
+    btn.disabled=true; msg.textContent='';
+    try{
+      if(await derive(input.value)===HASH){
+        try{ sessionStorage.setItem(KEY,HASH); }catch(err){}
+        input.value=''; input.blur();
+        root.classList.remove('locked');
+        window.scrollTo(0,0);
+      }else{
+        msg.textContent='密碼錯誤，請再試一次';
+        input.value=''; input.focus();
+      }
+    }catch(err){
+      msg.textContent='驗證失敗：'+err.message;
+    }
+    btn.disabled=false;
   });
 })();
 </script>
 <!-- ===== 登入頁面結束 ===== -->
+
 
 <div class="wrap">
   <h1>DP / HDMI <span>頻寬計算機</span></h1>
